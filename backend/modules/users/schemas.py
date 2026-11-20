@@ -112,3 +112,8 @@ class VerifyEmailResponse(BaseModel):
 
 class GoogleAuthRequest(BaseModel):
     credential: str = Field(min_length=10)
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: Optional[str] = None
+    new_password: str = Field(min_length=8, max_length=128)

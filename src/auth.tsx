@@ -19,6 +19,7 @@ const AuthContext = createContext<{
   authenticate: (token: string, user: Usuario) => void
   logout: () => Promise<void>
   retry: () => void
+  updateCurrentUser: (user: Usuario) => void
 } | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -89,6 +90,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.history.replaceState(null, "", "#signin")
     await pending
   }
+  const updateCurrentUser = (value: Usuario) => {
+    setUser(value)
+  }
   return (
     <AuthContext.Provider
       value={{
@@ -98,6 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         authenticate,
         logout,
         retry: () => setAttempt((value) => value + 1),
+        updateCurrentUser,
       }}
     >
       {children}

@@ -122,3 +122,13 @@ export async function uploadAvatar(
   }
   return response.json()
 }
+
+export async function changePassword(data: {
+  current_password?: string
+  new_password: string
+}): Promise<{ message: string }> {
+  return apiRequest<{ message: string }>("/users/me/change-password", {
+    method: "POST",
+    body: JSON.stringify(data),
+  })
+}

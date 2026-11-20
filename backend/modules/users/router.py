@@ -8,8 +8,9 @@ from .schemas import (
     ResendCodeRequest,
     VerifyEmailResponse,
     GoogleAuthRequest,
+    ChangePasswordRequest,
 )
-from .auth import require_user, check_owner, verify_password, create_session
+from .auth import require_user, check_owner, verify_password, create_session, hash_password
 
 try:
     from backend.database import get_db
@@ -103,6 +104,24 @@ async def upload_avatar(
 
     updated = service.update_user(db, user_id=user.id, user_in=UsuarioUpdate(foto=url))
     return {"url": url, "user": updated, "message": "Foto de perfil actualizada exitosamente"}
+
+
+@router.post("/me/change-password")
+def change_password(
+    payload: ChangePasswordRequest,
+    user=Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    """Permite al usuario autenticado cambiar su contraseña."""
+    if user.password_hash:
+        if not payload.current_password or not verify_password(payload.current_password, user.password_hash):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="La contraseña actual no es correcta",
+            )
+    user.password_hash = hash_password(payload.new_password)
+    db.commit()
+    return {"message": "Contraseña actualizada exitosamente"}
 
 
 @router.post("/logout", status_code=204)
