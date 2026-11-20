@@ -1,5 +1,8 @@
+import json
 import random
 import secrets
+import urllib.request
+import urllib.error
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 from sqlalchemy.orm import Session
@@ -138,3 +141,52 @@ def update_user(db: Session, user_id: int, user_in: UsuarioUpdate) -> Optional[U
         raise HTTPException(409, "El correo institucional ya está en uso")
     db.refresh(db_user)
     return db_user
+
+def verify_google_id_token(credential: str) -> dict:
+    """Verifica el token de Google con los servidores oficiales de Google OAuth2."""
+    url = f"https://oauth2.googleapis.com/tokeninfo?id_token={credential}"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "ConectaUNI-Backend/1.0"})
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            aud = data.get("aud")
+            if aud != settings.GOOGLE_CLIENT_ID:
+                raise HTTPException(400, "El token de Google no corresponde al Client ID de esta aplicación")
+            return data
+    except urllib.error.HTTPError as e:
+        raise HTTPException(400, "Token de Google inválido o expirado")
+    except Exception as e:
+        if isinstance(e, HTTPException):
+            raise e
+        raise HTTPException(500, f"Error al verificar credenciales con Google: {e}")
+
+def authenticate_with_google(db: Session, credential: str) -> Usuario:
+    """Valida el token de Google y registra o inicia sesión con el usuario."""
+    payload = verify_google_id_token(credential)
+    email = (payload.get("email") or "").strip().lower()
+    if not email:
+        raise HTTPException(400, "Google no proporcionó un correo electrónico válido")
+
+    user = get_user_by_email(db, email)
+    if not user:
+        nombre = payload.get("given_name") or payload.get("name") or "Estudiante"
+        apellido = payload.get("family_name") or "UNI"
+        foto = payload.get("picture")
+        user = Usuario(
+            nombre=nombre[:100],
+            apellido=apellido[:100],
+            correo_uni=email,
+            foto=foto,
+            verificado=True,
+            password_hash=None,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+    else:
+        # Si ya existe, se marca como verificado automáticamente
+        if not user.verificado:
+            user.verificado = True
+            db.commit()
+            db.refresh(user)
+    return user

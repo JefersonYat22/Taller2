@@ -7,6 +7,7 @@ from .schemas import (
     VerifyEmailRequest,
     ResendCodeRequest,
     VerifyEmailResponse,
+    GoogleAuthRequest,
 )
 from .auth import require_user, check_owner, verify_password, create_session
 
@@ -36,6 +37,14 @@ def login(payload: LoginRequest, response: Response, db: Session = Depends(get_d
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Debes verificar tu correo institucional antes de ingresar. Ingresa el código que te enviamos.",
         )
+    response.headers["Cache-Control"] = "no-store"
+    return {"access_token": create_session(db, user), "user": user}
+
+
+@router.post("/google", response_model=LoginResponse)
+def login_google(payload: GoogleAuthRequest, response: Response, db: Session = Depends(get_db)):
+    """Inicia sesión o registra un usuario mediante Google OAuth 2.0."""
+    user = service.authenticate_with_google(db, payload.credential)
     response.headers["Cache-Control"] = "no-store"
     return {"access_token": create_session(db, user), "user": user}
 

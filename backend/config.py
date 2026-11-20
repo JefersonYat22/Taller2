@@ -48,6 +48,10 @@ class Settings:
     R2_BUCKET_NAME: str = os.getenv("R2_BUCKET_NAME", "uniopencourse-storage")
     R2_PUBLIC_URL: str = os.getenv("R2_PUBLIC_URL", "https://pub-abc51d2cd637457c8276875c25601859.r2.dev").rstrip("/")
 
+    # Google OAuth 2.0 Configuration
+    GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID", "454403570236-vor7b9tqrntjpng3difkh0tf7iousrlr.apps.googleusercontent.com")
+    GOOGLE_CLIENT_SECRET: str = os.getenv("GOOGLE_CLIENT_SECRET", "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")
+
     @property
     def DATABASE_URL(self):
         from sqlalchemy.engine import URL

@@ -108,3 +108,7 @@ class ResendCodeRequest(BaseModel):
 class VerifyEmailResponse(BaseModel):
     message: str
     verificado: bool = True
+
+
+class GoogleAuthRequest(BaseModel):
+    credential: str = Field(min_length=10)

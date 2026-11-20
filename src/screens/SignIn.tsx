@@ -1,8 +1,14 @@
 import { Logo } from "../components/common/Logo"
 import { UiButton } from "../components/common/UiButton"
 import { useEffect, useRef, useState, type FormEvent } from "react"
-import { createUser, login, verifyEmail, resendVerificationCode } from "../api/users"
+import { createUser, login, verifyEmail, resendVerificationCode, googleLogin } from "../api/users"
 import { useAuth } from "../auth"
+
+declare global {
+  interface Window {
+    google?: any
+  }
+}
 
 const EMAIL_FORMAT_ERROR = "Ingresa un correo electrónico válido."
 
@@ -21,10 +27,68 @@ export function SignIn({ onContinue }: { onContinue: () => void }) {
   const [notice, setNotice] = useState("")
   const [email, setEmail] = useState("")
   const mainRef = useRef<HTMLElement>(null)
+  const googleButtonRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     mainRef.current?.scrollTo(0, 0)
   }, [register, verifying])
+
+  useEffect(() => {
+    if (verifying) return
+
+    const clientId =
+      (import.meta as any).env?.VITE_GOOGLE_CLIENT_ID ||
+      "454403570236-vor7b9tqrntjpng3difkh0tf7iousrlr.apps.googleusercontent.com"
+
+    const renderGoogleBtn = () => {
+      if (!window.google?.accounts?.id || !googleButtonRef.current) return
+      try {
+        window.google.accounts.id.initialize({
+          client_id: clientId,
+          callback: async (res: { credential?: string }) => {
+            if (!res.credential) return
+            setBusy(true)
+            setError("")
+            try {
+              const result = await googleLogin(res.credential)
+              authenticate(result.access_token, result.user)
+              onContinue()
+            } catch (reason) {
+              setError(
+                reason instanceof Error
+                  ? reason.message
+                  : "No se pudo iniciar sesión con Google",
+              )
+            } finally {
+              setBusy(false)
+            }
+          },
+        })
+        googleButtonRef.current.innerHTML = ""
+        window.google.accounts.id.renderButton(googleButtonRef.current, {
+          theme: "outline",
+          size: "large",
+          width: 320,
+          text: register ? "signup_with" : "signin_with",
+          shape: "pill",
+        })
+      } catch (e) {
+        console.error("Error inicializando Google Sign-In:", e)
+      }
+    }
+
+    if (window.google?.accounts?.id) {
+      renderGoogleBtn()
+    } else {
+      const interval = setInterval(() => {
+        if (window.google?.accounts?.id) {
+          clearInterval(interval)
+          renderGoogleBtn()
+        }
+      }, 200)
+      return () => clearInterval(interval)
+    }
+  }, [verifying, register])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -257,6 +321,62 @@ export function SignIn({ onContinue }: { onContinue: () => void }) {
               </UiButton>
             </fieldset>
           </form>
+
+          {!verifying && (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                margin: "1.25rem 0 0.5rem",
+                width: "100%",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  width: "100%",
+                  gap: "0.75rem",
+                  marginBottom: "1rem",
+                }}
+              >
+                <div
+                  style={{
+                    flex: 1,
+                    height: "1px",
+                    background: "rgba(255, 255, 255, 0.15)",
+                  }}
+                />
+                <span
+                  style={{
+                    fontSize: "0.78rem",
+                    color: "rgba(255, 255, 255, 0.6)",
+                    textTransform: "uppercase",
+                    letterSpacing: "1px",
+                  }}
+                >
+                  o continúa con
+                </span>
+                <div
+                  style={{
+                    flex: 1,
+                    height: "1px",
+                    background: "rgba(255, 255, 255, 0.15)",
+                  }}
+                />
+              </div>
+              <div
+                ref={googleButtonRef}
+                style={{
+                  minHeight: "44px",
+                  display: "flex",
+                  justifyContent: "center",
+                  width: "100%",
+                }}
+              />
+            </div>
+          )}
 
           <UiButton
             className="auth-switch"

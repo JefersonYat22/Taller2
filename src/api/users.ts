@@ -34,6 +34,16 @@ export function login(data: {
     body: JSON.stringify(data),
   })
 }
+
+export function googleLogin(credential: string) {
+  return apiRequest<{
+    access_token: string
+    user: Usuario
+  }>("/users/google", {
+    method: "POST",
+    body: JSON.stringify({ credential }),
+  })
+}
 export function getCurrentUser() {
   return apiRequest<Usuario>("/users/me")
 }
