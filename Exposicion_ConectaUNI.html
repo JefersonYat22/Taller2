@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ConectaUNI · Optimización y Mejoras — Monografía 02 (FIIS - UNI)</title>
+  <style>
+    /* =========================================================================
+       SISTEMA VISUAL — CUADERNO DE INGENIERÍA 16:9 (PALETA SEMÁNTICA)
+       ========================================================================= */
+    :root {
+      --bg-grid: #fbfbfc;
+      --grid-line: #eceef2;
+      --ink: #111827;
+      --ink-soft: #374151;
+      --ink-muted: #6b7280;
+      --crimson: #8b1e24;
+      --crimson-soft: #fdf2f2;
+      --crimson-border: #d68a8e;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --purple: #6d28d9;
+      --purple-soft: #f5f3ff;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --border: #d1d5db;
+      --border-dark: #1f2937;
+      --card-bg: rgba(255, 255, 255, 0.94);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #0f172a;
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Escenario 16:9 centrado y responsivo */
+    .viewport-wrapper {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0f172a;
+    }
+
+    .deck-canvas {
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      aspect-ratio: 16 / 9;
+      background-color: var(--bg-grid);
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 28px 28px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Lámina individual */
+    .slide {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      padding: clamp(18px, 2.3vw, 32px) clamp(24px, 3.1vw, 46px) clamp(10px, 1.3vw, 18px);
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    /* Encabezado de lámina */
+    .s-header {
+      margin-bottom: clamp(8px, 1.05vw, 14px);
+      flex-shrink: 0;
+    }
+
+    .s-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+      font-size: clamp(0.62rem, 0.78vw, 0.74rem);
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--crimson);
+      margin-bottom: 3px;
+    }
+
+    .s-kicker-num {
+      border: 1px solid var(--crimson-border);
+      background: var(--crimson-soft);
+      padding: 1px 6px;
+      font-weight: 800;
+    }
+
+    .s-title {
+      font-size: clamp(1.2rem, 1.98vw, 1.84rem);
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+      line-height: 1.12;
+    }
+
+    /* Cuerpo principal */
+    .s-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: clamp(8px, 1.05vw, 14px);
+    }
+
+    /* Grillas */
+    .cols-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(12px, 1.5vw, 20px);
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    .cols-2-asym {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: clamp(12px, 1.5vw, 20px);
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    .cols-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: clamp(9px, 1.2vw, 15px);
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    /* Cajas técnicas */
+    .t-box {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      padding: clamp(9px, 1.08vw, 15px);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+    }
+
+    .t-box-dark { border: 1.5px solid var(--border-dark); background: #ffffff; }
+    .t-box-crimson { border: 1.5px solid var(--crimson); background: #ffffff; }
+    .t-box-left-crimson { border-left: 4px solid var(--crimson); background: #ffffff; }
+    .t-box-left-blue { border-left: 4px solid var(--blue); background: var(--blue-soft); }
+    .t-box-left-green { border-left: 4px solid var(--green); background: var(--green-soft); }
+    .t-box-left-purple { border-left: 4px solid var(--purple); background: var(--purple-soft); }
+    .t-box-left-amber { border-left: 4px solid var(--amber); background: var(--amber-soft); }
+
+    .t-label {
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: clamp(0.58rem, 0.72vw, 0.69rem);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--crimson);
+    }
+
+    .t-label-muted {
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: clamp(0.56rem, 0.7vw, 0.66rem);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+    }
+
+    .t-heading {
+      font-size: clamp(0.86rem, 1.08vw, 1.02rem);
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .t-text {
+      font-size: clamp(0.72rem, 0.89vw, 0.85rem);
+      line-height: 1.44;
+      color: var(--ink-soft);
+    }
+
+    .t-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: clamp(0.72rem, 0.88vw, 0.84rem);
+      line-height: 1.4;
+      color: var(--ink-soft);
+    }
+
+    .t-list li {
+      position: relative;
+      padding-left: 14px;
+    }
+
+    .t-list li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: var(--crimson);
+      font-weight: 900;
+    }
+
+    code {
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: 0.88em;
+      background: #f3f4f6;
+      padding: 1px 5px;
+      border-radius: 2px;
+      color: var(--ink);
+    }
+
+    /* Badges y píldoras */
+    .stage-chain {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .stage-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 30px;
+      height: 25px;
+      padding: 0 8px;
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: clamp(0.62rem, 0.74vw, 0.71rem);
+      font-weight: 700;
+      border: 1.5px solid var(--border-dark);
+      background: #ffffff;
+      color: var(--ink);
+    }
+
+    .stage-pill.p-green { background: #dcfce7; border-color: #15803d; color: #14532d; }
+    .stage-pill.p-purple { background: #ede9fe; border-color: #6d28d9; color: #4c1d95; }
+    .stage-pill.p-blue { background: #dbeafe; border-color: #1d4ed8; color: #1e3a8a; }
+    .stage-pill.p-amber { background: #fef3c7; border-color: #d97706; color: #92400e; }
+    .stage-pill.p-crimson { background: #fee2e2; border-color: #8b1e24; color: #7f1d1d; }
+
+    .badge-box {
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: clamp(0.58rem, 0.7vw, 0.67rem);
+      padding: 2px 8px;
+      border: 1px solid var(--border-dark);
+      background: #ffffff;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .badge-box.crimson { border-color: var(--crimson); color: var(--crimson); background: var(--crimson-soft); font-weight: 700; }
+    .badge-box.blue { border-color: var(--blue); color: var(--blue); background: var(--blue-soft); font-weight: 700; }
+    .badge-box.green { border-color: var(--green); color: var(--green); background: var(--green-soft); font-weight: 700; }
+    .badge-box.amber { border-color: var(--amber); color: #92400e; background: var(--amber-soft); font-weight: 700; }
+    .badge-box.purple { border-color: var(--purple); color: var(--purple); background: var(--purple-soft); font-weight: 700; }
+
+    /* =========================================================================
+       PLACEHOLDERS DE EVIDENCIAS (PARA INSERTAR CAPTURAS DE PANTALLA)
+       ========================================================================= */
+    .evidence-slot {
+      flex: 1;
+      min-height: 110px;
+      border: 2px dashed #9ca3af;
+      background: repeating-linear-gradient(
+        -45deg,
+        #f9fafb,
+        #f9fafb 10px,
+        #f3f4f6 10px,
+        #f3f4f6 20px
+      );
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: clamp(10px, 1.3vw, 18px);
+      gap: 6px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .evidence-slot.blue { border-color: #93c5fd; background: #f8fbff; }
+    .evidence-slot.green { border-color: #6ee7b7; background: #f6fefb; }
+    .evidence-slot.crimson { border-color: var(--crimson-border); background: #fff9f9; }
+    .evidence-slot.amber { border-color: #fcd34d; background: #fffdf5; }
+
+    .evidence-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .evidence-slot.has-img {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      padding: 4px;
+      min-height: 80px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .evidence-slot.has-img img {
+      position: absolute;
+      inset: 4px;
+      width: calc(100% - 8px);
+      height: calc(100% - 8px);
+      object-fit: contain;
+    }
+
+    .ev-tag {
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: clamp(0.56rem, 0.7vw, 0.66rem);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      color: var(--ink-soft);
+    }
+
+    .ev-title {
+      font-size: clamp(0.75rem, 0.92vw, 0.88rem);
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .ev-hint {
+      font-size: clamp(0.64rem, 0.78vw, 0.75rem);
+      color: var(--ink-muted);
+      max-width: 90%;
+      line-height: 1.35;
+    }
+
+    /* Bloque compacto de .env */
+    .env-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1.5px solid #1e293b;
+      padding: 8px 12px;
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: clamp(0.58rem, 0.74vw, 0.7rem);
+      line-height: 1.48;
+    }
+    .env-k { color: #93c5fd; font-weight: 700; }
+    .env-v { color: #86efac; }
+    .env-c { color: #94a3b8; font-style: italic; }
+
+    /* =========================================================================
+       BARRA INFERIOR INSTITUCIONAL DE 4 COLUMNAS
+       ========================================================================= */
+    .s-footer {
+      height: clamp(38px, 4.8vh, 46px);
+      border-top: 1.5px solid var(--border);
+      background: rgba(255, 255, 255, 0.95);
+      display: grid;
+      grid-template-columns: 2.15fr 1.05fr 1.15fr 0.65fr;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .f-cell {
+      padding: 4px 12px;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .f-cell:first-child { overflow: visible; }
+    .f-cell:last-child { border-right: none; }
+
+    .f-label {
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: 0.54rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .f-val-full {
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: clamp(0.56rem, 0.72vw, 0.72rem);
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .f-val {
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: clamp(0.62rem, 0.78vw, 0.73rem);
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .f-val.crimson { color: var(--crimson); }
+
+    .f-nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .f-nav-btns { display: flex; gap: 4px; }
+
+    .f-nav-btn {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      color: var(--ink);
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: 0.66rem;
+      padding: 2px 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .f-nav-btn:hover:not(:disabled) {
+      border-color: var(--crimson);
+      color: var(--crimson);
+      background: var(--crimson-soft);
+    }
+
+    .f-nav-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* Impresión horizontal 16:9 */
+    @media print {
+      @page { size: 297mm 167mm; margin: 0; }
+      html, body { overflow: visible !important; height: auto !important; background: #ffffff !important; }
+      .viewport-wrapper { display: block !important; width: 100% !important; height: auto !important; }
+      .deck-canvas { width: 100% !important; height: auto !important; aspect-ratio: auto !important; box-shadow: none !important; }
+      .slide { display: flex !important; width: 297mm !important; height: 167mm !important; page-break-after: always; break-after: page; }
+      .s-footer { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport-wrapper">
+    <div class="deck-canvas" id="deckCanvas">
+
+      <!-- =========================================================
+           LÁMINA 01: PORTADA
+           ========================================================= -->
+      <section class="slide active" data-block="Portada" data-speaker="Equipo ConectaUNI (6 Integrantes)">
+        <div class="s-body" style="justify-content:space-between;padding:6px 0;">
+          <div>
+            <div class="s-kicker">
+              UNIVERSIDAD NACIONAL DE INGENIERÍA · FIIS · TALLER DE GESTIÓN DE PROYECTOS · CICLO 2026-2
+            </div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:0.76rem;font-weight:800;color:var(--crimson);margin-top:4px;">
+              MONOGRAFÍA 02 · OPTIMIZACIÓN Y CONTINUIDAD DEL PROYECTO HEREDADO
+            </div>
+          </div>
+
+          <div class="cols-2-asym" style="align-items:center;">
+            <div>
+              <h1 style="font-size:clamp(1.9rem,3.1vw,2.85rem);font-weight:900;line-height:1.06;letter-spacing:-0.03em;color:var(--ink);margin-bottom:10px;">
+                ConectaUNI: Optimización de la Plataforma Estudiantil
+              </h1>
+              <p style="font-size:clamp(0.84rem,1.03vw,0.96rem);color:var(--ink-soft);line-height:1.45;margin-bottom:16px;">
+                Diagnóstico del prototipo recibido, integración de servicios reales en la nube (<strong>Brevo</strong>, <strong>Google OAuth</strong>, <strong>Cloudflare R2</strong>), mejoras de seguridad, perfil de usuario y gestión en <strong>GitHub</strong>.
+              </p>
+
+              <div style="border-top:1px solid var(--border);padding-top:10px;">
+                <div class="t-label" style="margin-bottom:6px;">INTEGRANTES DEL EQUIPO (6):</div>
+                <div class="cols-2" style="gap:6px 16px;">
+                  <div style="font-size:0.76rem;"><strong>Jeferson Yataco (Docs y GitHub)</strong></div>
+                  <div style="font-size:0.76rem;"><strong>Jonathan León (Brevo)</strong></div>
+                  <div style="font-size:0.76rem;"><strong>John Tucto (Google OAuth)</strong></div>
+                  <div style="font-size:0.76rem;"><strong>Michell Medrano (Seguridad / Hash)</strong></div>
+                  <div style="font-size:0.76rem;"><strong>Marco Huanca (Perfil Usuario)</strong></div>
+                  <div style="font-size:0.76rem;"><strong>Zhaid Candia (Cloudflare R2)</strong></div>
+                </div>
+              </div>
+              <div style="margin-top:10px;font-size:0.74rem;color:var(--ink-muted);">
+                Facultad de Ingeniería Industrial y de Sistemas (FIIS - UNI) · Lima, diciembre de 2026
+              </div>
+            </div>
+
+            <div class="t-box t-box-dark" style="padding:13px;gap:10px;">
+              <div class="t-label">ENFOQUE DE NUESTRA INTERVENCIÓN</div>
+
+              <div class="t-box t-box-left-blue" style="padding:9px 11px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong style="color:var(--blue);font-size:0.84rem;">Bloque 1 · Acceso y Seguridad</strong>
+                  <span class="badge-box blue">Identidad Real</span>
+                </div>
+                <p class="t-text" style="font-size:0.74rem;">Verificación real por correo (<strong>Brevo</strong>), acceso en 1 clic (<strong>Google OAuth</strong>) y resguardo de claves con <strong>hasheo seguro</strong>.</p>
+              </div>
+
+              <div class="t-box t-box-left-green" style="padding:9px 11px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong style="color:var(--green);font-size:0.84rem;">Bloque 2 · Perfil y Nube</strong>
+                  <span class="badge-box green">Experiencia Social</span>
+                </div>
+                <p class="t-text" style="font-size:0.74rem;">Edición completa del <strong>Perfil de Usuario</strong> y carga real de fotos hacia <strong>Cloudflare R2</strong> (almacenamiento gratuito).</p>
+              </div>
+
+              <div class="t-box t-box-left-crimson" style="padding:9px 11px;background:var(--crimson-soft);">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong style="color:var(--crimson);font-size:0.84rem;">Base Transversal · Gestión y Continuidad</strong>
+                  <span class="badge-box crimson">GitHub + Docs</span>
+                </div>
+                <p class="t-text" style="font-size:0.74rem;">Diagnóstico inicial, control de versiones en <strong>GitHub</strong> y documentación lista para futuros equipos.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 02: APERTURA (1/2) — CÓMO RECIBIMOS EL PROYECTO
+           ========================================================= -->
+      <section class="slide" data-block="Apertura · Diagnóstico" data-speaker="Jeferson Yataco (Documentación y GitHub)">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">01</span> DIAGNÓSTICO INICIAL · LÍNEA BASE HEREDADA</div>
+          <h2 class="s-title">¿Cómo recibimos el proyecto ConectaUNI?</h2>
+        </header>
+
+        <div class="s-body">
+          <div class="cols-2-asym" style="flex:1;">
+            <!-- Columna izquierda: descriptiva y balanceada -->
+            <div style="display:flex;flex-direction:column;gap:10px;min-height:0;">
+              <div class="t-box t-box-left-green">
+                <div class="t-label" style="color:var(--green);">BASE FUNCIONAL QUE RECIBIMOS</div>
+                <ul class="t-list">
+                  <li>Aplicación orientada a conectar estudiantes de la FIIS con intereses y horarios afines.</li>
+                  <li>Estructura moderna ya definida: <strong>React + Vite</strong> en el frontend y <strong>FastAPI + MySQL</strong> en el backend.</li>
+                  <li>Pantallas principales maquetadas: inicio, mapa del campus, chats e intereses.</li>
+                </ul>
+              </div>
+
+              <div class="t-box t-box-left-amber" style="flex:1;">
+                <div class="t-label" style="color:#b45309;">OPORTUNIDADES DE MEJORA IDENTIFICADAS</div>
+                <ul class="t-list">
+                  <li><strong>Despliegue local:</strong> llegó en un archivo <code>.zip</code> sin guía (<code>README.md</code>) y con entorno virtual ligado a otra PC.</li>
+                  <li><strong>Registro sin validación real:</strong> solo verificaba el texto <code>@uni.pe</code> sin comprobar si el correo existía.</li>
+                  <li><strong>Funciones pendientes de conectar:</strong> la subida de fotos usaba enlaces fijos y el perfil no permitía editar datos ni clave.</li>
+                  <li><strong>Escalabilidad:</strong> faltaba repositorio en GitHub y acceso rápido con cuentas de Google.</li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Columna derecha: placeholder de evidencia -->
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div class="t-label">EVIDENCIA · INFORME DE DIAGNÓSTICO</div>
+              <div class="evidence-slot has-img" style="background:#1e1e1e;">
+                <img src="evidencias/01_diagnostico.jpg" alt="Informe de Diagnóstico Inicial en docs/DIAGNOSTICO_INICIAL.md" />
+              </div>
+              <p class="t-text" style="font-size:0.71rem;color:var(--ink-muted);">
+                Punto de partida registrado antes de iniciar las mejoras del equipo.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 03: APERTURA (2/2) — DECISIONES Y HOJA DE RUTA
+           ========================================================= -->
+      <section class="slide" data-block="Apertura · Plan de Mejoras" data-speaker="Jeferson Yataco (Documentación y GitHub)">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">02</span> DECISIONES DEL EQUIPO · HOJA DE RUTA</div>
+          <h2 class="s-title">¿Qué mejoras decidimos implementar como grupo?</h2>
+        </header>
+
+        <div class="s-body" style="gap:10px;">
+          <div class="cols-3">
+            <div class="t-box t-box-left-blue">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="t-label" style="color:var(--blue);">01 · BREVO EMAIL</span>
+                <span class="badge-box blue">Acceso</span>
+              </div>
+              <div class="t-heading">Verificación real de correos</div>
+              <p class="t-text">Envío de códigos de 6 dígitos al correo real del usuario antes de activar la cuenta.</p>
+            </div>
+
+            <div class="t-box t-box-left-blue">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="t-label" style="color:var(--blue);">02 · GOOGLE OAUTH</span>
+                <span class="badge-box blue">Acceso</span>
+              </div>
+              <div class="t-heading">Inicio de sesión con Google</div>
+              <p class="t-text">Acceso en 1 clic mediante Google Cloud para ampliar el alcance y facilitar el ingreso.</p>
+            </div>
+
+            <div class="t-box t-box-left-purple">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="t-label" style="color:var(--purple);">03 · SEGURIDAD</span>
+                <span class="badge-box purple">BD</span>
+              </div>
+              <div class="t-heading">Hasheo de contraseñas</div>
+              <p class="t-text">Resguardo criptográfico en base de datos para que ninguna clave quede visible.</p>
+            </div>
+          </div>
+
+          <div class="cols-3">
+            <div class="t-box t-box-left-green">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="t-label" style="color:var(--green);">04 · PERFIL SOCIAL</span>
+                <span class="badge-box green">Usuario</span>
+              </div>
+              <div class="t-heading">Personalización del Perfil</div>
+              <p class="t-text">Edición de nombres, carrera, ciclo, cambio de clave y visualización ampliada de foto.</p>
+            </div>
+
+            <div class="t-box t-box-left-green">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="t-label" style="color:var(--green);">05 · CLOUDFLARE R2</span>
+                <span class="badge-box green">Nube</span>
+              </div>
+              <div class="t-heading">Subida de fotos a la nube</div>
+              <p class="t-text">Almacenamiento externo gratuito para guardar las fotos de perfil sin cargar la BD.</p>
+            </div>
+
+            <div class="t-box t-box-left-crimson" style="background:var(--crimson-soft);">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="t-label">06 · GITHUB Y DOCS</span>
+                <span class="badge-box crimson">Gestión</span>
+              </div>
+              <div class="t-heading">Repositorio y Documentación</div>
+              <p class="t-text">Control de versiones en GitHub, plantillas <code>.env.example</code> y manual de ejecución.</p>
+            </div>
+          </div>
+
+          <div class="t-box t-box-dark" style="padding:9px 14px;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;">
+            <div>
+              <div class="t-label">CRITERIO COMÚN DEL EQUIPO</div>
+              <p class="t-text" style="font-size:0.75rem;">
+                Priorizamos <strong>servicios gratuitos en la nube (costo cero)</strong> y mejoras visibles para que el proyecto sea sostenible después del curso.
+              </p>
+            </div>
+            <div class="stage-chain" style="flex-shrink:0;">
+              <span class="stage-pill p-blue">Entrar seguro</span><span>→</span>
+              <span class="stage-pill p-green">Usar tu perfil</span><span>→</span>
+              <span class="stage-pill p-crimson">Mantener en GitHub</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 04: COMPAÑERO 1 (BREVO 1/3) — PROBLEMA Y SOLUCIÓN
+           ========================================================= -->
+      <section class="slide" data-block="1 · Brevo (Verificación)" data-speaker="Jonathan León · Verificación de Correos">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">03</span> MÓDULO 1 · VERIFICACIÓN DE CORREOS CON BREVO</div>
+          <h2 class="s-title">Del registro sin filtro a la verificación real de cuentas</h2>
+        </header>
+
+        <div class="s-body">
+          <div class="cols-2" style="flex:1;">
+            <!-- Columna izquierda: Antes vs Después -->
+            <div style="display:flex;flex-direction:column;gap:10px;min-height:0;">
+              <div class="t-box t-box-left-crimson" style="background:var(--crimson-soft);">
+                <div class="t-label">ANTES (ESTADO RECIBIDO)</div>
+                <ul class="t-list">
+                  <li>Solo se validaba que el texto terminara en <code>@uni.pe</code>.</li>
+                  <li>Cualquier correo inventado creaba una cuenta y entraba directo.</li>
+                  <li>Riesgo de perfiles falsos dentro de la comunidad universitaria.</li>
+                </ul>
+              </div>
+
+              <div class="t-box t-box-left-blue" style="flex:1;">
+                <div class="t-label" style="color:var(--blue);">SOLUCIÓN ELEGIDA: BREVO</div>
+                <ul class="t-list">
+                  <li><strong>¿Qué es Brevo?</strong> Plataforma especializada en envío de correos automáticos (códigos, avisos y confirmaciones).</li>
+                  <li><strong>¿Por qué lo elegimos?</strong> Plan gratuito de hasta <strong>300 correos diarios</strong> y entrega directa sin bloqueos de spam.</li>
+                  <li><strong>Resultado:</strong> Al registrarse, se envía un <strong>código de 6 dígitos</strong> (válido 15 min) necesario para activar la cuenta.</li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Columna derecha: Placeholder de evidencia -->
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div class="t-label">EVIDENCIA · REGISTRO Y VERIFICACIÓN</div>
+              <div class="evidence-slot has-img">
+                <img src="evidencias/02_brevo_registro.jpg" alt="Formulario de registro en ConectaUNI" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 05: COMPAÑERO 1 (BREVO 2/3) — CONEXIÓN Y .ENV
+           ========================================================= -->
+      <section class="slide" data-block="1 · Brevo (Configuración)" data-speaker="Jonathan León · Verificación de Correos">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">04</span> MÓDULO 1 · CONFIGURACIÓN DEL SERVICIO</div>
+          <h2 class="s-title">Conexión con Brevo mediante variables de entorno (<code>.env</code>)</h2>
+        </header>
+
+        <div class="s-body" style="gap:10px;">
+          <!-- Barra de 3 pasos simples -->
+          <div class="cols-3">
+            <div class="t-box" style="padding:8px 11px;">
+              <div class="t-label" style="color:var(--blue);">PASO 1 · PLATAFORMA WEB</div>
+              <p class="t-text">Creamos el espacio en <strong>Brevo</strong> y validamos nuestro correo remitente.</p>
+            </div>
+            <div class="t-box" style="padding:8px 11px;">
+              <div class="t-label" style="color:var(--blue);">PASO 2 · CLAVE API</div>
+              <p class="t-text">Generamos la <code>API Key</code> y la colocamos en <code>backend/.env</code> (fuera de GitHub).</p>
+            </div>
+            <div class="t-box" style="padding:8px 11px;">
+              <div class="t-label" style="color:var(--green);">PASO 3 · PRUEBA REAL</div>
+              <p class="t-text">Probamos el registro y confirmamos el envío real hacia Gmail.</p>
+            </div>
+          </div>
+
+          <!-- Dos placeholders de evidencias lado a lado -->
+          <div class="cols-2" style="flex:1;min-height:0;">
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div class="t-label">EVIDENCIA · PANEL WEB DE BREVO</div>
+              <div class="evidence-slot has-img">
+                <img src="evidencias/03_brevo_panel.png" alt="Panel de Brevo SMTP y API" />
+              </div>
+            </div>
+
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div class="t-label">EVIDENCIA · VARIABLES EN <code>backend/.env.example</code></div>
+              <div class="env-box">
+                <span class="env-c"># Brevo Email Configuration</span><br/>
+                <span class="env-k">BREVO_API_KEY</span>=<span class="env-v">xkeysib-xxxxxxxxxxxxxxxx</span><br/>
+                <span class="env-k">BREVO_SENDER_EMAIL</span>=<span class="env-v">notificaciones@conectauni.pe</span><br/>
+                <span class="env-k">BREVO_SENDER_NAME</span>=<span class="env-v">"ConectaUNI FIIS"</span><br/>
+                <span class="env-k">REQUIRE_EMAIL_VERIFICATION</span>=<span class="env-v">True</span>
+              </div>
+              <div class="evidence-slot has-img" style="background:#1e1e1e;">
+                <img src="evidencias/04_brevo_env.png" alt="Variables de entorno de Brevo en backend/.env.example" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 06: COMPAÑERO 1 (BREVO 3/3) — EVIDENCIAS EN VIVO
+           ========================================================= -->
+      <section class="slide" data-block="1 · Brevo (Resultados)" data-speaker="Jonathan León · Verificación de Correos">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">05</span> MÓDULO 1 · PRUEBAS Y RESULTADOS</div>
+          <h2 class="s-title">Evidencia del flujo completo de verificación funcionando</h2>
+        </header>
+
+        <div class="s-body" style="gap:10px;">
+          <div class="cols-3" style="flex:1;min-height:0;">
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="t-label" style="color:var(--blue);">1. CORREO RECIBIDO</span>
+                <span class="badge-box blue">Gmail</span>
+              </div>
+              <div class="evidence-slot has-img">
+                <img src="evidencias/05_brevo_correo.jpg" alt="Correo real recibido con código OTP de ConectaUNI" />
+              </div>
+            </div>
+
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="t-label" style="color:var(--amber);">2. INGRESO DEL CÓDIGO</span>
+                <span class="badge-box amber">App Web</span>
+              </div>
+              <div class="evidence-slot has-img">
+                <img src="evidencias/06_brevo_otp.jpg" alt="Pantalla Verificar correo ingresando código OTP" />
+              </div>
+            </div>
+
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="t-label" style="color:var(--green);">3. CUENTA VERIFICADA</span>
+                <span class="badge-box green">MySQL / UI</span>
+              </div>
+              <div class="evidence-slot has-img">
+                <img src="evidencias/07_brevo_verificado.jpg" alt="Cuenta de Jonathan verificada e iniciada en ConectaUNI" />
+              </div>
+            </div>
+          </div>
+
+          <div class="t-box t-box-left-green" style="padding:8px 14px;flex-direction:row;align-items:center;justify-content:space-between;">
+            <p class="t-text" style="font-size:0.76rem;">
+              <strong>Aporte concreto:</strong> Garantizamos que cada cuenta creada pertenece a una persona con acceso real a su correo electrónico, eliminando registros ficticios.
+            </p>
+            <span class="badge-box green">Siguiente → Google OAuth</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 07: COMPAÑERO 2 (GOOGLE OAUTH 1/3) — OBJETIVO Y CONCEPTO
+           ========================================================= -->
+      <section class="slide" data-block="2 · Google OAuth (Objetivo)" data-speaker="John Tucto · Google OAuth 2.0">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">06</span> MÓDULO 2 · AUTENTICACIÓN CON GOOGLE OAUTH 2.0</div>
+          <h2 class="s-title">Acceso en un clic para ampliar el público de ConectaUNI</h2>
+        </header>
+
+        <div class="s-body">
+          <div class="cols-2" style="flex:1;">
+            <div style="display:flex;flex-direction:column;gap:10px;min-height:0;">
+              <div class="t-box t-box-left-amber">
+                <div class="t-label" style="color:#b45309;">MOTIVACIÓN DEL EQUIPO</div>
+                <ul class="t-list">
+                  <li>El acceso original solo permitía registro manual con contraseña y pensando únicamente en <code>@uni.pe</code>.</li>
+                  <li>Buscamos que el <strong>público objetivo pueda crecer</strong> y reducir la fricción al entrar (sin crear otra contraseña más).</li>
+                </ul>
+              </div>
+
+              <div class="t-box t-box-left-blue" style="flex:1;">
+                <div class="t-label" style="color:var(--blue);">¿QUÉ ES GOOGLE OAUTH EN GOOGLE CLOUD?</div>
+                <ul class="t-list">
+                  <li>Servicio oficial de <strong>Google Cloud</strong> que permite ingresar a aplicaciones externas usando tu propia cuenta de Google.</li>
+                  <li><strong>Seguridad delegada:</strong> ConectaUNI nunca ve ni almacena la contraseña de Google del estudiante.</li>
+                  <li>Google confirma la identidad y nos entrega los datos básicos (nombre, correo y foto) ya verificados.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div class="t-label">EVIDENCIA · BOTÓN OFICIAL EN EL LOGIN</div>
+              <div class="evidence-slot has-img">
+                <img src="evidencias/08_oauth_login_btn.jpg" alt="Pantalla de inicio de sesión con botón Acceder con Google" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 08: COMPAÑERO 2 (GOOGLE OAUTH 2/3) — GOOGLE CLOUD Y .ENV
+           ========================================================= -->
+      <section class="slide" data-block="2 · Google OAuth (Configuración)" data-speaker="John Tucto · Google OAuth 2.0">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">07</span> MÓDULO 2 · GOOGLE CLOUD CONSOLE Y VARIABLES</div>
+          <h2 class="s-title">Configuración en Google Cloud y conexión por <code>.env</code></h2>
+        </header>
+
+        <div class="s-body" style="gap:10px;">
+          <div class="cols-3">
+            <div class="t-box" style="padding:8px 11px;">
+              <div class="t-label" style="color:var(--blue);">PASO 1 · GOOGLE CLOUD</div>
+              <p class="t-text">Creamos el proyecto <strong>ConectaUNI</strong> y agregamos al equipo en <em>Usuarios de prueba</em>.</p>
+            </div>
+            <div class="t-box" style="padding:8px 11px;">
+              <div class="t-label" style="color:var(--blue);">PASO 2 · CREDENCIALES WEB</div>
+              <p class="t-text">Generamos <code>Client ID</code> y <code>Client Secret</code> autorizando <code>http://localhost:8443</code>.</p>
+            </div>
+            <div class="t-box" style="padding:8px 11px;">
+              <div class="t-label" style="color:var(--green);">PASO 3 · VARIABLES .ENV</div>
+              <p class="t-text">Conectamos ambas credenciales en el frontend y backend mediante <code>.env</code>.</p>
+            </div>
+          </div>
+
+          <div class="cols-2" style="flex:1;min-height:0;">
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div class="t-label">EVIDENCIA · CONSOLA DE GOOGLE CLOUD</div>
+              <div class="evidence-slot has-img" style="background:#202124;">
+                <img src="evidencias/09_oauth_gcp_client.jpg" alt="Cliente OAuth 2.0 en Google Cloud Console" />
+              </div>
+            </div>
+
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div class="t-label">EVIDENCIA · VARIABLES EN <code>.env.example</code></div>
+              <div class="env-box">
+                <span class="env-c"># Frontend (.env.example)</span><br/>
+                <span class="env-k">VITE_GOOGLE_CLIENT_ID</span>=<span class="env-v">45440357...apps.googleusercontent.com</span><br/>
+                <span class="env-c"># Backend (backend/.env.example)</span><br/>
+                <span class="env-k">GOOGLE_CLIENT_ID</span>=<span class="env-v">tu_google_client_id.apps.googleusercontent.com</span><br/>
+                <span class="env-k">GOOGLE_CLIENT_SECRET</span>=<span class="env-v">GOCSPX-tu_client_secret</span>
+              </div>
+              <div class="evidence-slot has-img" style="background:#1e1e1e;">
+                <img src="evidencias/10_oauth_env.png" alt="Variables GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET en backend/.env.example" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 09: COMPAÑERO 2 (GOOGLE OAUTH 3/3) — EVIDENCIAS EN VIVO
+           ========================================================= -->
+      <section class="slide" data-block="2 · Google OAuth (Resultados)" data-speaker="John Tucto · Google OAuth 2.0">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">08</span> MÓDULO 2 · PRUEBAS Y RESULTADOS</div>
+          <h2 class="s-title">Evidencia del inicio de sesión con Google funcionando</h2>
+        </header>
+
+        <div class="s-body" style="gap:10px;">
+          <div class="cols-3" style="flex:1;min-height:0;">
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="t-label" style="color:var(--blue);">1. SELECCIÓN DE CUENTA</span>
+                <span class="badge-box blue">Google</span>
+              </div>
+              <div class="evidence-slot has-img" style="background:#141414;">
+                <img src="evidencias/11_oauth_popup.jpg" alt="Ventana de selección de cuenta de Google para ConectaUNI" />
+              </div>
+            </div>
+
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="t-label" style="color:var(--green);">2. INGRESO AUTOMÁTICO</span>
+                <span class="badge-box green">App Web</span>
+              </div>
+              <div class="evidence-slot has-img">
+                <img src="evidencias/12_oauth_sesion.jpg" alt="Sesión iniciada automáticamente en ConectaUNI con Google" />
+              </div>
+            </div>
+
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="t-label" style="color:var(--purple);">3. REGISTRO EN MYSQL</span>
+                <span class="badge-box purple">Base de Datos</span>
+              </div>
+              <div class="evidence-slot has-img">
+                <img src="evidencias/13_oauth_bd.png" alt="Registro en MySQL mostrando password_hash NULL para cuenta Google" />
+              </div>
+            </div>
+          </div>
+
+          <div class="t-box t-box-left-blue" style="padding:8px 14px;flex-direction:row;align-items:center;justify-content:space-between;">
+            <p class="t-text" style="font-size:0.76rem;">
+              <strong>Aporte concreto:</strong> Cualquier usuario autorizado entra en 1 clic sin crear contraseñas extra, y su identidad queda certificada por Google.
+            </p>
+            <span class="badge-box purple">Siguiente → Seguridad / Hasheo</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 10: COMPAÑERO 3 (SEGURIDAD 1/2) — ALGORITMO Y CMS FUTURO
+           ========================================================= -->
+      <section class="slide" data-block="3 · Seguridad (Hasheo)" data-speaker="Michell Medrano · Seguridad de Contraseñas">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">09</span> MÓDULO 3 · SEGURIDAD Y HASHEO DE CONTRASEÑAS</div>
+          <h2 class="s-title">Protección criptográfica: nunca contraseñas visibles en la BD</h2>
+        </header>
+
+        <div class="s-body" style="gap:10px;">
+          <div class="cols-2" style="flex:1;min-height:0;">
+            <div style="display:flex;flex-direction:column;gap:10px;min-height:0;">
+              <div class="t-box t-box-left-purple">
+                <div class="t-label" style="color:var(--purple);">¿POR QUÉ Y CON QUÉ VISIÓN FUTURA?</div>
+                <ul class="t-list">
+                  <li>Las contraseñas tradicionales <strong>jamás se almacenan en texto plano</strong>.</li>
+                  <li><strong>Base lista para futuro CMS:</strong> si luego se crea un panel de administradores, ni en la BD ni en el panel podrá verse la clave real de un alumno.</li>
+                </ul>
+              </div>
+
+              <div class="t-box t-box-dark" style="flex:1;">
+                <div class="t-label">ALGORITMO: PBKDF2-HMAC-SHA256</div>
+                <ul class="t-list">
+                  <li><strong>Irreversible:</strong> transforma la contraseña en una huella matemática de un solo sentido.</li>
+                  <li><strong>Salt aleatorio único:</strong> aunque dos alumnos usen la misma clave, sus hashes en BD son totalmente distintos.</li>
+                  <li><strong>600,000 iteraciones:</strong> estándar recomendado por OWASP frente a ataques por fuerza bruta.</li>
+                </ul>
+                <div class="stage-chain" style="margin-top:4px;">
+                  <span class="stage-pill p-purple">pbkdf2_sha256</span><span>$</span>
+                  <span class="stage-pill p-blue">600000</span><span>$</span>
+                  <span class="stage-pill p-amber">salt único</span><span>$</span>
+                  <span class="stage-pill p-green">hash 64 hex</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div class="t-label">EVIDENCIA · IMPLEMENTACIÓN EN <code>auth.py</code></div>
+              <div class="evidence-slot has-img" style="background:#1e1e1e;">
+                <img src="evidencias/14_hash_codigo.png" alt="Funciones hash_password y verify_password en auth.py" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 11: COMPAÑERO 3 (SEGURIDAD 2/2) — EVIDENCIA BD + 2FA
+           ========================================================= -->
+      <section class="slide" data-block="3 · Seguridad (BD y 2FA)" data-speaker="Michell Medrano · Seguridad de Contraseñas">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">10</span> MÓDULO 3 · VERIFICACIÓN EN MYSQL Y ENFOQUE MODERNO</div>
+          <h2 class="s-title">Evidencia en la base de datos y complemento con 2FA</h2>
+        </header>
+
+        <div class="s-body" style="gap:10px;">
+          <div class="cols-2-asym" style="flex:1;min-height:0;">
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div class="t-label">EVIDENCIA PRINCIPAL · TABLA <code>usuarios</code> EN PHPMYADMIN</div>
+              <div class="evidence-slot has-img">
+                <img src="evidencias/15_hash_phpmyadmin.jpg" alt="Columna password_hash en phpMyAdmin mostrando pbkdf2_sha256" />
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:10px;min-height:0;">
+              <div class="t-box t-box-dark" style="flex:1;min-height:0;">
+                <div class="t-label" style="color:var(--purple);">PRUEBA DEL SALT / AISLAMIENTO API</div>
+                <div class="evidence-slot has-img" style="background:#181818;">
+                  <img src="evidencias/16_hash_salt_test.png" alt="Prueba en consola generando dos hashes distintos para la misma contraseña" />
+                </div>
+              </div>
+
+              <div class="t-box t-box-left-blue" style="padding:9px 12px;">
+                <div class="t-label" style="color:var(--blue);">VISIÓN ACTUAL · MÁS ALLÁ DE LA CLAVE</div>
+                <p class="t-text" style="font-size:0.74rem;">
+                  Hoy las grandes plataformas (como Google) refuerzan las contraseñas con <strong>2FA</strong>. En ConectaUNI sumamos <strong>Hasheo + Código por correo (Brevo) + Google OAuth</strong>.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="t-box t-box-left-purple" style="padding:8px 14px;flex-direction:row;align-items:center;justify-content:space-between;">
+            <p class="t-text" style="font-size:0.76rem;">
+              <strong>Aporte concreto:</strong> Cero contraseñas legibles en la base de datos y respuestas de la API aisladas por diseño.
+            </p>
+            <span class="badge-box green">Siguiente → Perfil de Usuario</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 12: COMPAÑERO 4 (PERFIL 1/3) — ANTES VS. DESPUÉS
+           ========================================================= -->
+      <section class="slide" data-block="4 · Perfil (Rediseño)" data-speaker="Marco Huanca · Perfil de Usuario">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">11</span> MÓDULO 4 · PERFIL DE USUARIO Y PERSONALIZACIÓN</div>
+          <h2 class="s-title">Complementando el perfil social con gestión completa de cuenta</h2>
+        </header>
+
+        <div class="s-body" style="gap:10px;">
+          <div class="t-box t-box-left-green" style="padding:8px 14px;">
+            <p class="t-text" style="font-size:0.78rem;">
+              <strong>Enfoque constructivo:</strong> Conservamos intactas las secciones sociales del equipo anterior (<em>"¿Qué te mueve?"</em>, intereses y <em>"Rompe el hielo"</em>) y añadimos en la parte superior la gestión de identidad, datos personales y cambio de contraseña.
+            </p>
+          </div>
+
+          <div class="cols-2" style="flex:1;min-height:0;">
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="t-label-muted">VERSIÓN BASE (RECIBIDA)</span>
+                <span class="badge-box">Solo intereses</span>
+              </div>
+              <div class="evidence-slot has-img">
+                <img src="evidencias/17_perfil_antes.png" alt="Perfil versión anterior antes de las mejoras" />
+              </div>
+            </div>
+
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="t-label" style="color:var(--green);">VERSIÓN AMPLIADA (ACTUAL)</span>
+                <span class="badge-box green">Perfil Completo</span>
+              </div>
+              <div class="evidence-slot has-img">
+                <img src="evidencias/18_perfil_despues.jpg" alt="Nuevo Perfil social de ConectaUNI" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 13: COMPAÑERO 4 (PERFIL 2/3) — DATOS Y CONTRASEÑA
+           ========================================================= -->
+      <section class="slide" data-block="4 · Perfil (Edición)" data-speaker="Marco Huanca · Perfil de Usuario">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">12</span> MÓDULO 4 · AUTOSERVICIO DEL ESTUDIANTE</div>
+          <h2 class="s-title">Edición de datos personales y cambio seguro de contraseña</h2>
+        </header>
+
+        <div class="s-body" style="gap:10px;">
+          <div class="cols-2" style="flex:1;min-height:0;">
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div class="t-label" style="color:var(--blue);">DATOS PERSONALES EDITABLES</div>
+              <ul class="t-list" style="margin-bottom:4px;">
+                <li>Actualización de <strong>nombres, apellidos, carrera y ciclo</strong>.</li>
+                <li>Se guarda en <strong>MySQL</strong> y actualiza el nombre en toda la app al instante.</li>
+              </ul>
+              <div class="evidence-slot has-img">
+                <img src="evidencias/19_perfil_datos.png" alt="Tarjeta Datos Personales actualizada con éxito" />
+              </div>
+            </div>
+
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div class="t-label" style="color:var(--purple);">CAMBIO DE CONTRASEÑA PROTEGIDO</div>
+              <ul class="t-list" style="margin-bottom:4px;">
+                <li>Valida primero la <strong>contraseña actual</strong> (y soporta cuentas creadas con Google).</li>
+                <li>Exige mínimo 8 caracteres, confirmación idéntica y aplica el hasheo seguro.</li>
+              </ul>
+              <div class="evidence-slot has-img">
+                <img src="evidencias/20_perfil_password.png" alt="Acordeón Cambiar contraseña en el Perfil" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 14: COMPAÑERO 4 (PERFIL 3/3) — FOTO EN GRANDE E INTERESES
+           ========================================================= -->
+      <section class="slide" data-block="4 · Perfil (Foto e Intereses)" data-speaker="Marco Huanca · Perfil de Usuario">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">13</span> MÓDULO 4 · EXPERIENCIA DE FOTO E INTEGRACIÓN SOCIAL</div>
+          <h2 class="s-title">Visualización ampliada de foto y secciones preservadas</h2>
+        </header>
+
+        <div class="s-body" style="gap:10px;">
+          <div class="cols-2" style="flex:1;min-height:0;">
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="t-label" style="color:var(--blue);">EXPERIENCIA DE FOTO (LIGHTBOX)</span>
+                <span class="badge-box blue">Ver / Cambiar</span>
+              </div>
+              <div class="evidence-slot has-img" style="background:#10233f;">
+                <img src="evidencias/21_perfil_lightbox.jpg" alt="Modal Ver foto en grande del perfil" />
+              </div>
+            </div>
+
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="t-label" style="color:var(--green);">SECCIONES SOCIALES INTEGRAS</span>
+                <span class="badge-box green">Preservado</span>
+              </div>
+              <div class="evidence-slot has-img">
+                <img src="evidencias/22_perfil_intereses.jpg" alt="Sección preservada ¿Qué te mueve? e intereses debajo del perfil" />
+              </div>
+            </div>
+          </div>
+
+          <div class="t-box t-box-left-green" style="padding:8px 14px;flex-direction:row;align-items:center;justify-content:space-between;">
+            <p class="t-text" style="font-size:0.76rem;">
+              <strong>Aporte concreto:</strong> Perfil social completo con identidad verificada, edición de datos, foto ampliable y continuidad del diseño base.
+            </p>
+            <span class="badge-box green">Siguiente → Cloudflare R2</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 15: COMPAÑERO 5 (CLOUDFLARE R2 1/3) — POR QUÉ R2
+           ========================================================= -->
+      <section class="slide" data-block="5 · Cloudflare R2 (Nube)" data-speaker="Zhaid Candia · Almacenamiento en la Nube">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">14</span> MÓDULO 5 · SUBIDA DE FOTOS CON CLOUDFLARE R2</div>
+          <h2 class="s-title">De enlaces externos fijos a almacenamiento real en la nube</h2>
+        </header>
+
+        <div class="s-body">
+          <div class="cols-2" style="flex:1;">
+            <div style="display:flex;flex-direction:column;gap:10px;min-height:0;">
+              <div class="t-box t-box-left-amber">
+                <div class="t-label" style="color:#b45309;">PUNTO DE PARTIDA</div>
+                <ul class="t-list">
+                  <li>El botón de cámara ya estaba diseñado en la vista base, pero las fotos usaban URLs fijas de internet.</li>
+                  <li>Guardar imágenes binarias dentro de MySQL vuelve pesada la BD y los archivos locales se pierden al desplegar.</li>
+                </ul>
+              </div>
+
+              <div class="t-box t-box-left-green" style="flex:1;">
+                <div class="t-label" style="color:var(--green);">¿POR QUÉ ELEGIMOS CLOUDFLARE R2?</div>
+                <ul class="t-list">
+                  <li><strong>Compatible con AWS S3:</strong> servicio profesional de almacenamiento de objetos en la nube.</li>
+                  <li><strong>Cero costo de descarga (Zero Egress):</strong> a diferencia de otros servicios, no cobra cada vez que los estudiantes ven las fotos.</li>
+                  <li><strong>10 GB gratuitos</strong> + carga rápida desde la red global de Cloudflare.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div class="t-label">EVIDENCIA · CARGA DESDE EL PERFIL</div>
+              <div class="evidence-slot has-img">
+                <img src="evidencias/23_r2_subir_ui.jpg" alt="Seleccionando foto de perfil desde Windows hacia ConectaUNI" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 16: COMPAÑERO 5 (CLOUDFLARE R2 2/3) — BUCKET Y .ENV
+           ========================================================= -->
+      <section class="slide" data-block="5 · Cloudflare R2 (Configuración)" data-speaker="Zhaid Candia · Almacenamiento en la Nube">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">15</span> MÓDULO 5 · BUCKET, VARIABLES Y VALIDACIONES</div>
+          <h2 class="s-title">Conexión del backend con Cloudflare R2 vía <code>.env</code></h2>
+        </header>
+
+        <div class="s-body" style="gap:10px;">
+          <div class="cols-3">
+            <div class="t-box" style="padding:8px 11px;">
+              <div class="t-label" style="color:var(--green);">PASO 1 · BUCKET R2</div>
+              <p class="t-text">Creamos el bucket <code>uniopencourse-storage</code> y activamos su URL pública.</p>
+            </div>
+            <div class="t-box" style="padding:8px 11px;">
+              <div class="t-label" style="color:var(--green);">PASO 2 · 5 VARIABLES .ENV</div>
+              <p class="t-text">Conectamos las credenciales S3 con <code>boto3</code> sin exponer llaves en el código.</p>
+            </div>
+            <div class="t-box" style="padding:8px 11px;">
+              <div class="t-label" style="color:var(--blue);">PASO 3 · VALIDACIONES</div>
+              <p class="t-text">Solo acepta imágenes (PNG, JPG, WEBP), <strong>máx. 10 MB</strong> y nombre único aleatorio.</p>
+            </div>
+          </div>
+
+          <div class="cols-2" style="flex:1;min-height:0;">
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div class="t-label">EVIDENCIA · CONFIGURACIÓN DEL BUCKET EN CLOUDFLARE</div>
+              <div class="evidence-slot has-img">
+                <img src="evidencias/24_r2_settings.jpg" alt="API Tokens de Cloudflare R2 Object Storage" />
+              </div>
+            </div>
+
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div class="t-label">EVIDENCIA · VARIABLES EN <code>backend/.env.example</code></div>
+              <div class="env-box">
+                <span class="env-c"># Cloudflare R2 Storage (S3 Compatible)</span><br/>
+                <span class="env-k">R2_ACCOUNT_ID</span>=<span class="env-v">tu_account_id_de_cloudflare</span><br/>
+                <span class="env-k">R2_ACCESS_KEY_ID</span>=<span class="env-v">tu_access_key_id_r2</span><br/>
+                <span class="env-k">R2_SECRET_ACCESS_KEY</span>=<span class="env-v">tu_secret_access_key_r2</span><br/>
+                <span class="env-k">R2_BUCKET_NAME</span>=<span class="env-v">nombre-de-tu-bucket</span><br/>
+                <span class="env-k">R2_PUBLIC_URL</span>=<span class="env-v">https://pub-xxxx.r2.dev</span>
+              </div>
+              <div class="evidence-slot has-img" style="background:#1e1e1e;">
+                <img src="evidencias/25_r2_codigo.png" alt="Variables R2_* en backend/.env.example" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 17: COMPAÑERO 5 (CLOUDFLARE R2 3/3) — FLUJO PROBADO
+           ========================================================= -->
+      <section class="slide" data-block="5 · Cloudflare R2 (Resultados)" data-speaker="Zhaid Candia · Almacenamiento en la Nube">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">16</span> MÓDULO 5 · PRUEBAS Y RESULTADOS</div>
+          <h2 class="s-title">Evidencia del recorrido: Perfil → Cloudflare R2 → MySQL</h2>
+        </header>
+
+        <div class="s-body" style="gap:10px;">
+          <div class="cols-3" style="flex:1;min-height:0;">
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="t-label" style="color:var(--green);">1. ARCHIVO EN LA NUBE</span>
+                <span class="badge-box green">Bucket R2</span>
+              </div>
+              <div class="evidence-slot has-img">
+                <img src="evidencias/26_r2_bucket_avatars.jpg" alt="Objeto subido y previsualizado en Cloudflare R2 con Public URL" />
+              </div>
+            </div>
+
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="t-label" style="color:var(--blue);">2. ENLACE EN MYSQL</span>
+                <span class="badge-box blue">phpMyAdmin</span>
+              </div>
+              <div class="evidence-slot has-img">
+                <img src="evidencias/27_r2_mysql_foto.png" alt="Tabla usuarios en phpMyAdmin mostrando URLs de Cloudflare R2 en columna foto" />
+              </div>
+            </div>
+
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="t-label" style="color:var(--amber);">3. CONFIRMACIÓN BACKEND</span>
+                <span class="badge-box amber">Consola / API</span>
+              </div>
+              <div class="evidence-slot has-img" style="background:#181818;">
+                <img src="evidencias/28_r2_log.png" alt="Log de consola FastAPI confirmando subida exitosa a Cloudflare R2" />
+              </div>
+            </div>
+          </div>
+
+          <div class="t-box t-box-left-green" style="padding:8px 14px;flex-direction:row;align-items:center;justify-content:space-between;">
+            <p class="t-text" style="font-size:0.76rem;">
+              <strong>Aporte concreto:</strong> Carga real de imágenes persistente en la nube, base de datos liviana y cero costos por descargas.
+            </p>
+            <span class="badge-box crimson">Cierre → GitHub y Conclusiones</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 18: CIERRE (1/2) — GITHUB Y DOCUMENTACIÓN
+           ========================================================= -->
+      <section class="slide" data-block="Cierre · GitHub y Docs" data-speaker="Jeferson Yataco (Documentación y GitHub)">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">17</span> GESTIÓN DE CONFIGURACIÓN · REPOSITORIO Y MANUALES</div>
+          <h2 class="s-title">Consolidación en GitHub y documentación para futuros equipos</h2>
+        </header>
+
+        <div class="s-body" style="gap:10px;">
+          <div class="cols-3">
+            <div class="t-box t-box-left-crimson" style="padding:8px 11px;">
+              <div class="t-label">REPOSITORIO EN GITHUB</div>
+              <p class="t-text">Pasamos de un <code>.zip</code> suelto a control de versiones formal con el historial del equipo.</p>
+            </div>
+            <div class="t-box t-box-left-blue" style="padding:8px 11px;">
+              <div class="t-label" style="color:var(--blue);">SEGURIDAD: .GITIGNORE + .ENV</div>
+              <p class="t-text">Bloqueamos claves privadas, <code>.venv</code> y <code>node_modules</code>; dejamos plantillas <code>.env.example</code> listas.</p>
+            </div>
+            <div class="t-box t-box-left-green" style="padding:8px 11px;">
+              <div class="t-label" style="color:var(--green);">MANUALES EN <code>docs/</code></div>
+              <p class="t-text"><code>README.md</code> desde cero, diagnóstico inicial y tutoriales de Brevo, Google OAuth y R2.</p>
+            </div>
+          </div>
+
+          <div class="cols-2" style="flex:1;min-height:0;">
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div class="t-label">EVIDENCIA · REPOSITORIO OFICIAL EN GITHUB</div>
+              <div class="evidence-slot has-img" style="background:#0d1117;">
+                <img src="evidencias/29_github_repo.jpg" alt="Repositorio oficial en GitHub con ramas, commits y .gitignore" />
+              </div>
+            </div>
+
+            <div class="t-box t-box-dark" style="min-height:0;">
+              <div class="t-label">EVIDENCIA · <code>README.md</code> Y CARPETA <code>docs/</code></div>
+              <div class="evidence-slot has-img" style="background:#1e1e1e;">
+                <img src="evidencias/30_readme_docs.jpg" alt="Documentación del proyecto en README.md y estructura de archivos" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 19: CIERRE (2/2) — CONCLUSIONES Y ENFOQUE PMBOK
+           ========================================================= -->
+      <section class="slide" data-block="Cierre · Conclusiones" data-speaker="Jeferson Yataco · Equipo ConectaUNI">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">18</span> CIERRE · ENFOQUE PMBOK Y SOSTENIBILIDAD</div>
+          <h2 class="s-title">Conclusiones y valor entregado a largo plazo</h2>
+        </header>
+
+        <div class="s-body" style="gap:12px;">
+          <div class="cols-2">
+            <div class="t-box t-box-left-blue">
+              <div class="t-label" style="color:var(--blue);">CALIDAD Y SEGURIDAD (PMBOK)</div>
+              <div class="t-heading">Cuentas reales y contraseñas blindadas</div>
+              <p class="t-text">Verificación efectiva por correo (Brevo), acceso rápido con Google OAuth y hasheo PBKDF2-SHA256 en MySQL.</p>
+            </div>
+
+            <div class="t-box t-box-left-green">
+              <div class="t-label" style="color:var(--green);">INTEGRACIÓN TECNOLÓGICA</div>
+              <div class="t-heading">Servicios reales en la nube</div>
+              <p class="t-text">Conectamos un perfil social completo con almacenamiento de fotos en Cloudflare R2 mediante variables de entorno ordenadas.</p>
+            </div>
+
+            <div class="t-box t-box-left-purple">
+              <div class="t-label" style="color:var(--purple);">GESTIÓN DE CAMBIOS Y CONTINUIDAD</div>
+              <div class="t-heading">Repositorio transferible en GitHub</div>
+              <p class="t-text">Documentación completa y guías de instalación que permiten a cualquier futuro grupo de la FIIS levantar el proyecto en minutos.</p>
+            </div>
+
+            <div class="t-box t-box-left-crimson" style="background:var(--crimson-soft);">
+              <div class="t-label">SOSTENIBILIDAD ECONÓMICA</div>
+              <div class="t-heading">Arquitectura Costo Cero</div>
+              <p class="t-text">Brevo (300 correos/día), Cloudflare R2 (10 GB sin egress) y Google OAuth operan en capas gratuitas viables para la universidad.</p>
+            </div>
+          </div>
+
+          <div class="t-box t-box-dark" style="padding:14px 18px;flex-direction:row;align-items:center;justify-content:space-between;gap:14px;">
+            <div>
+              <div class="t-label">TRABAJO EN EQUIPO · TALLER DE EFECTIVIDAD PERSONAL</div>
+              <div style="font-size:clamp(0.95rem,1.35vw,1.25rem);font-weight:900;color:var(--ink);margin-top:2px;">
+                ¡Muchas gracias por su atención!
+              </div>
+              <p class="t-text" style="font-size:0.75rem;margin-top:2px;">
+                Quedamos atentos a sus preguntas y comentarios · <strong>Equipo ConectaUNI (FIIS - UNI · 2026-2)</strong>
+              </p>
+            </div>
+            <div class="stage-chain" style="flex-shrink:0;">
+              <span class="stage-pill p-blue">Brevo</span>
+              <span class="stage-pill p-blue">Google OAuth</span>
+              <span class="stage-pill p-purple">PBKDF2</span>
+              <span class="stage-pill p-green">Perfil</span>
+              <span class="stage-pill p-green">Cloudflare R2</span>
+              <span class="stage-pill p-crimson">GitHub</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           BARRA INFERIOR INSTITUCIONAL DE 4 COLUMNAS
+           ========================================================= -->
+      <footer class="s-footer">
+        <div class="f-cell">
+          <span class="f-label">PROYECTO · MONOGRAFÍA 02</span>
+          <span class="f-val-full">ConectaUNI (FIIS - UNI) · Optimización de Plataforma Estudiantil</span>
+        </div>
+        <div class="f-cell">
+          <span class="f-label">BLOQUE</span>
+          <span class="f-val" id="footerBlock">Portada</span>
+        </div>
+        <div class="f-cell">
+          <span class="f-label">EXPONE</span>
+          <span class="f-val crimson" id="footerSpeaker">Equipo ConectaUNI (6 Integrantes)</span>
+        </div>
+        <div class="f-cell">
+          <span class="f-label">LÁMINA</span>
+          <div class="f-nav-row">
+            <span class="f-val" id="footerSlideNum">01 / 19</span>
+            <div class="f-nav-btns">
+              <button class="f-nav-btn" id="btnPrevSlide" type="button" title="Lámina anterior (←)">◄</button>
+              <button class="f-nav-btn" id="btnNextSlide" type="button" title="Lámina siguiente (→)">►</button>
+            </div>
+          </div>
+        </div>
+      </footer>
+
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const footerBlock = document.getElementById('footerBlock');
+      const footerSpeaker = document.getElementById('footerSpeaker');
+      const footerSlideNum = document.getElementById('footerSlideNum');
+      const btnPrevSlide = document.getElementById('btnPrevSlide');
+      const btnNextSlide = document.getElementById('btnNextSlide');
+      let currentSlide = 0;
+
+      function showSlide(idx) {
+        if (idx < 0 || idx >= slides.length) return;
+        slides[currentSlide].classList.remove('active');
+        currentSlide = idx;
+        const active = slides[currentSlide];
+        active.classList.add('active');
+
+        const numStr = String(currentSlide + 1).padStart(2, '0');
+        const totStr = String(slides.length).padStart(2, '0');
+        footerSlideNum.textContent = `${numStr} / ${totStr}`;
+        footerBlock.textContent = active.dataset.block || 'Exposición';
+        footerSpeaker.textContent = active.dataset.speaker || 'Equipo ConectaUNI';
+
+        btnPrevSlide.disabled = currentSlide === 0;
+        btnNextSlide.disabled = currentSlide === slides.length - 1;
+      }
+
+      btnPrevSlide.addEventListener('click', () => showSlide(currentSlide - 1));
+      btnNextSlide.addEventListener('click', () => showSlide(currentSlide + 1));
+
+      document.addEventListener('keydown', (e) => {
+        const tag = document.activeElement ? document.activeElement.tagName : '';
+        if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+          e.preventDefault();
+          showSlide(currentSlide + 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          showSlide(currentSlide - 1);
+        }
+      });
+
+      showSlide(0);
+    })();
+  </script>
+</body>
+</html>

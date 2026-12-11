@@ -1,0 +1,3067 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Búsqueda en Anchura (BFS) y en Profundidad (DFS) — Grupo 2 (SW305)</title>
+  <style>
+    /* =========================================================================
+       SISTEMA VISUAL — CUADERNO DE INGENIERÍA 16:9 (PALETA SEMÁNTICA)
+       ========================================================================= */
+    :root {
+      --bg-grid: #fbfbfc;
+      --grid-line: #eceef2;
+      --ink: #111827;
+      --ink-soft: #374151;
+      --ink-muted: #6b7280;
+      --crimson: #8b1e24;
+      --crimson-soft: #fdf2f2;
+      --crimson-border: #d68a8e;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --purple: #6d28d9;
+      --purple-soft: #f5f3ff;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --border: #d1d5db;
+      --border-dark: #1f2937;
+      --card-bg: rgba(255, 255, 255, 0.94);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #0f172a;
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Escenario 16:9 centrado y responsivo */
+    .viewport-wrapper {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0f172a;
+    }
+
+    .deck-canvas {
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      aspect-ratio: 16 / 9;
+      background-color: var(--bg-grid);
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 28px 28px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Lámina individual */
+    .slide {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      padding: clamp(18px, 2.3vw, 32px) clamp(24px, 3.1vw, 46px) clamp(10px, 1.3vw, 18px);
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    /* Encabezado de lámina */
+    .s-header {
+      margin-bottom: clamp(8px, 1.05vw, 14px);
+      flex-shrink: 0;
+    }
+
+    .s-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+      font-size: clamp(0.62rem, 0.78vw, 0.74rem);
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--crimson);
+      margin-bottom: 3px;
+    }
+
+    .s-kicker-num {
+      border: 1px solid var(--crimson-border);
+      background: var(--crimson-soft);
+      padding: 1px 6px;
+      font-weight: 800;
+    }
+
+    .s-title {
+      font-size: clamp(1.2rem, 1.98vw, 1.84rem);
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+      line-height: 1.12;
+    }
+
+    /* Cuerpo principal */
+    .s-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: clamp(8px, 1.05vw, 14px);
+    }
+
+    /* Grillas */
+    .cols-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(12px, 1.5vw, 20px);
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    .cols-2-asym {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: clamp(12px, 1.5vw, 20px);
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    .cols-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: clamp(9px, 1.2vw, 15px);
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    .cols-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: clamp(7px, 1vw, 12px);
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    /* Cajas técnicas */
+    .t-box {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      padding: clamp(8px, 1.02vw, 14px);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+    }
+
+    .t-box-dark { border: 1.5px solid var(--border-dark); background: #ffffff; }
+    .t-box-crimson { border: 1.5px solid var(--crimson); background: #ffffff; }
+    .t-box-left-crimson { border-left: 4px solid var(--crimson); background: #ffffff; }
+    .t-box-left-blue { border-left: 4px solid var(--blue); background: var(--blue-soft); }
+    .t-box-left-green { border-left: 4px solid var(--green); background: var(--green-soft); }
+    .t-box-left-purple { border-left: 4px solid var(--purple); background: var(--purple-soft); }
+    .t-box-left-amber { border-left: 4px solid var(--amber); background: var(--amber-soft); }
+
+    .t-label {
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: clamp(0.58rem, 0.72vw, 0.69rem);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--crimson);
+    }
+
+    .t-label-muted {
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: clamp(0.56rem, 0.7vw, 0.66rem);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+    }
+
+    .t-heading {
+      font-size: clamp(0.84rem, 1.06vw, 0.98rem);
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .t-text {
+      font-size: clamp(0.7rem, 0.87vw, 0.83rem);
+      line-height: 1.42;
+      color: var(--ink-soft);
+    }
+
+    .t-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: clamp(0.7rem, 0.87vw, 0.82rem);
+      line-height: 1.38;
+      color: var(--ink-soft);
+    }
+
+    .t-list li {
+      position: relative;
+      padding-left: 13px;
+    }
+
+    .t-list li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: var(--crimson);
+      font-weight: 900;
+    }
+
+    code {
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: 0.9em;
+      background: #f3f4f6;
+      padding: 1px 4px;
+      border-radius: 2px;
+      color: var(--ink);
+    }
+
+    .math-banner {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--crimson);
+      padding: clamp(7px, 0.95vw, 12px) 15px;
+      font-family: 'Cambria Math', 'Times New Roman', serif;
+      font-size: clamp(0.92rem, 1.26vw, 1.16rem);
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Tablas limpias */
+    .clean-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      font-size: clamp(0.64rem, 0.8vw, 0.76rem);
+    }
+
+    .clean-table th {
+      text-align: left;
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: clamp(0.56rem, 0.7vw, 0.66rem);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      background: #f3f4f6;
+      padding: 5px 8px;
+      border-bottom: 1.5px solid var(--border);
+    }
+
+    .clean-table td {
+      padding: 4.5px 8px;
+      border-bottom: 1px solid #e5e7eb;
+      color: var(--ink-soft);
+    }
+
+    .clean-table tr.hl-row { background: var(--crimson-soft); font-weight: 700; }
+    .clean-table tr.hl-row td { color: var(--crimson); }
+    .clean-table tr.hl-green { background: var(--green-soft); font-weight: 700; }
+    .clean-table tr.hl-green td { color: var(--green); }
+    .clean-table tr.hl-blue { background: var(--blue-soft); font-weight: 700; }
+    .clean-table tr.hl-blue td { color: var(--blue); }
+
+    .num {
+      text-align: right !important;
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Etapas y badges */
+    .stage-chain {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .stage-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 30px;
+      height: 25px;
+      padding: 0 7px;
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      border: 1.5px solid var(--border-dark);
+      background: #ffffff;
+      color: var(--ink);
+    }
+
+    .stage-pill.p-inc { background: #dcfce7; border-color: #15803d; color: #14532d; }
+    .stage-pill.p-exc { background: #ede9fe; border-color: #6d28d9; color: #4c1d95; }
+    .stage-pill.p-sol { background: #d1fae5; border-color: #047857; color: #064e3b; font-weight: 900; }
+    .stage-pill.p-cut { background: #fee2e2; border-color: #b91c1c; color: #7f1d1d; }
+    .stage-pill.p-cur { background: #dbeafe; border-color: #1d4ed8; color: #1e3a8a; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.22); }
+
+    .badge-box {
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: 0.67rem;
+      padding: 3px 8px;
+      border: 1px solid var(--border-dark);
+      background: #ffffff;
+      color: var(--ink);
+    }
+
+    .badge-box.crimson { border-color: var(--crimson); color: var(--crimson); background: var(--crimson-soft); font-weight: 700; }
+    .badge-box.blue { border-color: var(--blue); color: var(--blue); background: var(--blue-soft); font-weight: 700; }
+    .badge-box.green { border-color: var(--green); color: var(--green); background: var(--green-soft); font-weight: 700; }
+    .badge-box.amber { border-color: var(--amber); color: #92400e; background: var(--amber-soft); font-weight: 700; }
+
+    /* KPIs con barra lateral */
+    .big-kpi {
+      border-left: 3.5px solid var(--crimson);
+      padding-left: 9px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .big-kpi.kpi-green { border-left-color: var(--green); }
+    .big-kpi.kpi-blue { border-left-color: var(--blue); }
+    .big-kpi.kpi-purple { border-left-color: var(--purple); }
+    .big-kpi.kpi-amber { border-left-color: var(--amber); }
+
+    .big-kpi-num {
+      font-size: clamp(1.05rem, 1.58vw, 1.42rem);
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .big-kpi-lbl {
+      font-size: clamp(0.6rem, 0.74vw, 0.7rem);
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    /* Botones y selectores interactivos */
+    .ui-btn, .ui-select {
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: clamp(0.6rem, 0.74vw, 0.7rem);
+      font-weight: 700;
+      padding: 5px 9px;
+      background: #ffffff;
+      color: var(--ink);
+      border: 1.5px solid var(--border-dark);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .ui-btn:hover:not(:disabled), .ui-select:hover:not(:disabled) {
+      border-color: var(--crimson);
+      color: var(--crimson);
+      background: var(--crimson-soft);
+    }
+
+    .ui-btn.active, .ui-btn-dark {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    .ui-btn.active:hover:not(:disabled), .ui-btn-dark:hover:not(:disabled) {
+      background: var(--crimson);
+      border-color: var(--crimson);
+      color: #ffffff;
+    }
+
+    .ui-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* Bloques de código oscuro */
+    .cpp-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1.5px solid #1e293b;
+      padding: 8px 12px;
+      font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+      font-size: clamp(0.55rem, 0.69vw, 0.66rem);
+      line-height: 1.37;
+      overflow-y: auto;
+      max-height: 100%;
+      min-height: 0;
+    }
+
+    .cpp-box pre { margin: 0; white-space: pre; }
+    .kw { color: #93c5fd; font-weight: 600; }
+    .ty { color: #6ee7b7; }
+    .fn { color: #fde68a; }
+    .cm { color: #94a3b8; font-style: italic; }
+    .nu { color: #fca5a5; }
+    .st { color: #86efac; }
+
+    /* Reportador compacto de arreglos */
+    .rep-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: clamp(0.56rem, 0.7vw, 0.66rem);
+      background: #ffffff;
+    }
+
+    .rep-table th, .rep-table td {
+      border: 1px solid #d1d5db;
+      text-align: center;
+      padding: 3px 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rep-table th {
+      background: #f3f4f6;
+      color: #374151;
+      font-weight: 800;
+    }
+
+    .rep-table td.rep-lbl {
+      text-align: left;
+      padding: 3px 6px;
+      font-weight: 700;
+      background: #f9fafb;
+      color: #4b5563;
+      width: 64px;
+    }
+
+    .rep-t { background: #ecfdf5; color: #065f46; font-weight: 800; }
+    .rep-proc { background: #ede9fe; color: #4c1d95; font-weight: 800; }
+    .rep-f { color: #9ca3af; }
+    .rep-hi { background: #fef3c7 !important; color: #92400e !important; box-shadow: inset 0 0 0 1.5px #d97706; font-weight: 900; }
+    .rep-root { background: #fee2e2; color: #991b1b; font-weight: 800; }
+
+    /* =========================================================================
+       BARRA INFERIOR INSTITUCIONAL DE 4 COLUMNAS (SIN TRUNCADO EN CELDA 1)
+       ========================================================================= */
+    .s-footer {
+      height: clamp(38px, 4.8vh, 46px);
+      border-top: 1.5px solid var(--border);
+      background: rgba(255, 255, 255, 0.95);
+      display: grid;
+      grid-template-columns: 2.15fr 1.0fr 1.15fr 0.65fr;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .f-cell {
+      padding: 4px 12px;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .f-cell:first-child {
+      overflow: visible;
+    }
+
+    .f-cell:last-child { border-right: none; }
+
+    .f-label {
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: 0.54rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    /* Celda 1: texto completo sin "..." ni recortes */
+    .f-val-full {
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: clamp(0.56rem, 0.72vw, 0.72rem);
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .f-val {
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: clamp(0.62rem, 0.78vw, 0.73rem);
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .f-val.crimson { color: var(--crimson); }
+
+    .f-nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .f-nav-btns { display: flex; gap: 4px; }
+
+    .f-nav-btn {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      color: var(--ink);
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: 0.66rem;
+      padding: 2px 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .f-nav-btn:hover:not(:disabled) {
+      border-color: var(--crimson);
+      color: var(--crimson);
+      background: var(--crimson-soft);
+    }
+
+    .f-nav-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* Impresión horizontal 16:9 */
+    @media print {
+      @page { size: 297mm 167mm; margin: 0; }
+      html, body { overflow: visible !important; height: auto !important; background: #ffffff !important; }
+      .viewport-wrapper { display: block !important; width: 100% !important; height: auto !important; }
+      .deck-canvas { width: 100% !important; height: auto !important; aspect-ratio: auto !important; box-shadow: none !important; }
+      .slide { display: flex !important; width: 297mm !important; height: 167mm !important; page-break-after: always; break-after: page; }
+      .s-footer { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport-wrapper">
+    <div class="deck-canvas" id="deckCanvas">
+
+      <!-- =========================================================
+           LÁMINA 01: PORTADA
+           ========================================================= -->
+      <section class="slide active" data-block="Portada" data-speaker="Grupo 2 (6 Integrantes)">
+        <div class="s-body" style="justify-content:space-between;padding:6px 0;">
+          <div>
+            <div class="s-kicker">
+              UNIVERSIDAD NACIONAL DE INGENIERÍA · FIIS · ALGORITMIA Y ESTRUCTURA DE DATOS AVANZADOS (SW305) · CICLO 2026-2
+            </div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:0.76rem;font-weight:800;color:var(--crimson);margin-top:4px;">
+              EXPOSICIÓN · CAPÍTULO 9: RECORRIDOS EN GRAFOS · GRUPO 2
+            </div>
+          </div>
+
+          <div class="cols-2-asym" style="align-items:center;">
+            <div>
+              <h1 style="font-size:clamp(1.85rem,3vw,2.75rem);font-weight:900;line-height:1.06;letter-spacing:-0.03em;color:var(--ink);margin-bottom:10px;">
+                Búsqueda en Anchura (BFS) y en Profundidad (DFS)
+              </h1>
+              <p style="font-size:clamp(0.84rem,1.03vw,0.96rem);color:var(--ink-soft);line-height:1.45;margin-bottom:14px;">
+                Del esquema modular de Skiena y Revilla a C++: Cola FIFO (caminos mínimos sin pesos) frente a recursión LIFO (ciclos e islas), ambos en <strong>O(V + E)</strong>, aplicados a la <strong>Red de Transporte de Lima</strong>.
+              </p>
+
+              <div style="border-top:1px solid var(--border);padding-top:10px;">
+                <div class="t-label" style="margin-bottom:6px;">INTEGRANTES DEL GRUPO:</div>
+                <div class="cols-2" style="gap:6px 16px;">
+                  <div style="font-size:0.76rem;"><strong>Beltran Mendoza, Jean Paul Tomas</strong></div>
+                  <div style="font-size:0.76rem;"><strong>Yataco Huasasquiche, Jeferson Snyder</strong></div>
+                  <div style="font-size:0.76rem;"><strong>Mendoza Oscanoa, Percy Saul</strong></div>
+                  <div style="font-size:0.76rem;"><strong>Tucto Lozano, John Piero</strong></div>
+                  <div style="font-size:0.76rem;"><strong>Medrano Chero, Luis Michell</strong></div>
+                  <div style="font-size:0.76rem;"><strong>Cuello Inche, Manuel Benito</strong></div>
+                </div>
+              </div>
+              <div style="margin-top:10px;font-size:0.74rem;color:var(--ink-muted);">
+                Docente: <strong>Dr. J. Medianero Acosta</strong> · Lima, diciembre de 2026
+              </div>
+            </div>
+
+            <div class="t-box t-box-dark" style="padding:12px;gap:9px;">
+              <div class="t-label">COMPARATIVA VISUAL DE PARADIGMAS</div>
+              <div class="t-box t-box-left-blue" style="padding:8px 10px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong style="color:var(--blue);font-size:0.84rem;">BFS · Anchura</strong>
+                  <span class="badge-box blue">Cola (FIFO)</span>
+                </div>
+                <p class="t-text" style="font-size:0.73rem;">Expande capa por capa (distancia 0, 1, 2…). Garantiza el <strong>camino más corto</strong> en grafos no ponderados.</p>
+                <div class="stage-chain" style="margin-top:2px;">
+                  <span class="stage-pill p-cur">1</span><span>→</span>
+                  <span class="stage-pill p-inc">2, 3, 4</span><span>→</span>
+                  <span class="stage-pill p-exc">5, 6, 7</span><span>→</span>
+                  <span class="stage-pill p-sol">8, 10 → 9</span>
+                </div>
+              </div>
+
+              <div class="t-box t-box-left-crimson" style="padding:8px 10px;background:var(--crimson-soft);">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong style="color:var(--crimson);font-size:0.84rem;">DFS · Profundidad</strong>
+                  <span class="badge-box crimson">Recursión / Pila (LIFO)</span>
+                </div>
+                <p class="t-text" style="font-size:0.73rem;">Profundiza por una rama hasta el fondo y hace <em>backtrack</em>. Ideal para <strong>ciclos</strong> e <strong>islas</strong>.</p>
+                <div class="stage-chain" style="margin-top:2px;">
+                  <span class="stage-pill p-cur">1 → 2 → 4 → 5</span><span>↺</span>
+                  <span class="stage-pill p-cut">3 → 6 (ciclo)</span><span>|</span>
+                  <span class="stage-pill p-exc">Isla 2, 3</span>
+                </div>
+              </div>
+
+              <div class="t-box t-box-left-green" style="padding:7px 10px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong style="color:var(--green);font-size:0.78rem;">Caso Real · Red de Transporte de Lima</strong>
+                  <span class="badge-box green">valid_edge()</span>
+                </div>
+                <p class="t-text" style="font-size:0.71rem;"><strong>BFS:</strong> ruta con menos paradas/transbordos · <strong>DFS:</strong> islas incomunicadas y anillos ante cortes.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 02: HOJA DE RUTA Y ESTRUCTURA COMÚN
+           ========================================================= -->
+      <section class="slide" data-block="Hoja de Ruta" data-speaker="Grupo 2 (6 Integrantes)">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">00</span> HOJA DE RUTA Y MODELO DEL LIBRO (SECC. 9.2)</div>
+          <h2 class="s-title">Distribución de los 6 bloques y estructura común del grafo</h2>
+        </header>
+        <div class="s-body" style="gap:10px;">
+          <div class="cols-3">
+            <div class="t-box t-box-left-blue">
+              <div class="t-label" style="color:var(--blue);">01 · EXPLICACIÓN BFS · BELTRÁN</div>
+              <p class="t-text">Principio FIFO por niveles, los 3 estados del vértice y camino mínimo sin pesos (Lám. 03–04).</p>
+            </div>
+            <div class="t-box t-box-left-blue">
+              <div class="t-label" style="color:var(--blue);">02 · ALGORITMO BFS · YATACO</div>
+              <p class="t-text">Anatomía de <code>bfs()</code>, código <code>bfs.cpp</code> y <strong>Simulador Interactivo BFS</strong> (Lám. 05–07).</p>
+            </div>
+            <div class="t-box t-box-left-crimson">
+              <div class="t-label">03 · EXPLICACIÓN DFS · PERCY</div>
+              <p class="t-text">Recursión como pila LIFO, <em>backtracking</em>, ciclos (arcos hacia atrás) e islas (Lám. 08–09).</p>
+            </div>
+          </div>
+
+          <div class="cols-3">
+            <div class="t-box t-box-left-crimson">
+              <div class="t-label">04 · ALGORITMO DFS · JOHN</div>
+              <p class="t-text">Anatomía de <code>dfs()</code> con guía de funciones, <code>dfs.cpp</code> y <strong>Simulador Interactivo DFS</strong> (Lám. 10–12).</p>
+            </div>
+            <div class="t-box t-box-left-purple">
+              <div class="t-label" style="color:var(--purple);">05 · ANÁLISIS DE COMPLEJIDAD · MICHELL</div>
+              <p class="t-text">Demostración unificada <code>O(V + E)</code>, espacio <code>O(V)</code> y benchmarks reales BFS vs. DFS (Lám. 13–14).</p>
+            </div>
+            <div class="t-box t-box-left-green">
+              <div class="t-label" style="color:var(--green);">06 · APLICACIÓN REAL: RED DE LIMA · MANUEL</div>
+              <p class="t-text">Modelado con <code>valid_edge()</code>, <strong>Mini-App interactiva</strong> de 12 estaciones e integración C++ (Lám. 15–17).</p>
+            </div>
+          </div>
+
+          <div class="cols-2-asym">
+            <div class="t-box t-box-dark" style="padding:8px 12px;">
+              <div class="t-label">REPRESENTACIÓN COMPARTIDA EN C++ (SECCIÓN 9.2)</div>
+              <p class="t-text" style="font-size:0.73rem;">
+                <code>struct Graph</code> almacena listas de adyacencia en matriz estática: <code>edges[MAXV+1][MAXDEGREE]</code>, grados <code>degree[MAXV+1]</code>, vértices <code>nvertices</code> (<code>V</code>) y arcos <code>nedges</code> (<code>E</code>) con acceso directo <code>O(1)</code> por vecino.
+              </p>
+            </div>
+            <div class="t-box" style="padding:8px 12px;">
+              <div class="t-label-muted">LOS 3 ESTADOS DE CADA VÉRTICE (SECC. 9.3.1)</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+                <span class="stage-pill">No descubierto (F, F)</span>
+                <span class="stage-pill p-cur">Descubierto (T, F)</span>
+                <span class="stage-pill p-exc">Procesado (T, T)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 03: BLOQUE 1 — EXPLICACIÓN BFS (BELTRÁN)
+           ========================================================= -->
+      <section class="slide" data-block="1 · Explicación BFS" data-speaker="Beltran Mendoza, Jean Paul Tomas">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">01</span> EXPLICACIÓN BFS · BÚSQUEDA EN ANCHURA</div>
+          <h2 class="s-title">¿Cómo piensa BFS? Exploración por niveles con Cola FIFO</h2>
+        </header>
+        <div class="s-body">
+          <div class="cols-2">
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="t-box t-box-left-blue">
+                <div class="t-label" style="color:var(--blue);">IDEA CENTRAL DEL RECORRIDO</div>
+                <p class="t-text">
+                  <strong>BFS (Breadth-First Search)</strong> visita los vértices en orden de cercanía creciente desde la raíz <code>start</code>: primero todos los vecinos a distancia <strong>1</strong>, luego los de distancia <strong>2</strong>, después <strong>3</strong>, como ondas concéntricas en el agua.
+                </p>
+                <ul class="t-list" style="margin-top:4px;">
+                  <li><strong>¿Qué garantiza ese orden?</strong> Usar una <strong>Cola (FIFO)</strong>: el primero en descubrirse es el primero en procesarse.</li>
+                  <li><strong>Regla anti-ciclos infinitos:</strong> Apenas un nodo entra a la cola se marca <code>discovered[y] = true</code> para que nadie vuelva a encolarlo.</li>
+                </ul>
+              </div>
+
+              <div class="t-box">
+                <div class="t-label-muted">LOS 3 ARREGLOS DE ESTADO EN MEMORIA</div>
+                <table class="clean-table">
+                  <thead><tr><th>ARREGLO</th><th>CUÁNDO CAMBIA</th><th>PROPÓSITO</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>discovered[v]</code></td><td>Al entrar a la cola</td><td>Evita visitar o encolar dos veces</td></tr>
+                    <tr><td><code>processed[v]</code></td><td>Al salir de la cola</td><td>Evita procesar un arco dos veces</td></tr>
+                    <tr class="hl-blue"><td><code>parent[v]</code></td><td>Al descubrirse desde <code>u</code></td><td>Construye el árbol de caminos mínimos</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="t-box t-box-dark" style="justify-content:space-between;">
+              <div class="t-label">DIAGRAMA DE ONDAS / NIVELES (GRAFO DE 10 VÉRTICES)</div>
+              <svg viewBox="0 0 420 225" style="width:100%;height:auto;background:#fff;border:1px solid var(--border);">
+                <rect x="6" y="10" width="408" height="36" fill="#eff6ff" opacity="0.65"/>
+                <rect x="6" y="54" width="408" height="40" fill="#ecfdf5" opacity="0.6"/>
+                <rect x="6" y="102" width="408" height="40" fill="#fef3c7" opacity="0.5"/>
+                <rect x="6" y="150" width="408" height="38" fill="#f5f3ff" opacity="0.6"/>
+                <rect x="6" y="192" width="408" height="28" fill="#fdf2f2" opacity="0.6"/>
+                <text x="14" y="31" font-family="monospace" font-size="9.5" font-weight="700" fill="#1d4ed8">NIVEL 0</text>
+                <text x="14" y="77" font-family="monospace" font-size="9.5" font-weight="700" fill="#047857">NIVEL 1</text>
+                <text x="14" y="125" font-family="monospace" font-size="9.5" font-weight="700" fill="#b45309">NIVEL 2</text>
+                <text x="14" y="172" font-family="monospace" font-size="9.5" font-weight="700" fill="#6d28d9">NIVEL 3</text>
+                <text x="14" y="210" font-family="monospace" font-size="9.5" font-weight="700" fill="#8b1e24">NIVEL 4</text>
+
+                <line x1="225" y1="28" x2="145" y2="74" stroke="#059669" stroke-width="2.2"/>
+                <line x1="225" y1="28" x2="225" y2="74" stroke="#059669" stroke-width="2.2"/>
+                <line x1="225" y1="28" x2="335" y2="74" stroke="#059669" stroke-width="2.2"/>
+                <line x1="145" y1="74" x2="225" y2="74" stroke="#d97706" stroke-width="1.7" stroke-dasharray="4,3"/>
+                <line x1="145" y1="74" x2="145" y2="122" stroke="#059669" stroke-width="2.2"/>
+                <line x1="225" y1="74" x2="225" y2="122" stroke="#059669" stroke-width="2.2"/>
+                <line x1="335" y1="74" x2="335" y2="122" stroke="#059669" stroke-width="2.2"/>
+                <line x1="145" y1="122" x2="225" y2="122" stroke="#d97706" stroke-width="1.7" stroke-dasharray="4,3"/>
+                <line x1="145" y1="122" x2="170" y2="169" stroke="#059669" stroke-width="2.2"/>
+                <line x1="335" y1="122" x2="335" y2="169" stroke="#059669" stroke-width="2.2"/>
+                <line x1="170" y1="169" x2="255" y2="206" stroke="#059669" stroke-width="2.2"/>
+                <line x1="335" y1="169" x2="255" y2="206" stroke="#d97706" stroke-width="1.7" stroke-dasharray="4,3"/>
+
+                <circle cx="225" cy="28" r="13" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.2"/><text x="225" y="32" text-anchor="middle" font-family="monospace" font-size="11" font-weight="800" fill="#1e3a8a">1</text>
+                <circle cx="145" cy="74" r="12" fill="#d1fae5" stroke="#059669" stroke-width="2"/><text x="145" y="78" text-anchor="middle" font-family="monospace" font-size="10.5" font-weight="800">2</text>
+                <circle cx="225" cy="74" r="12" fill="#d1fae5" stroke="#059669" stroke-width="2"/><text x="225" y="78" text-anchor="middle" font-family="monospace" font-size="10.5" font-weight="800">3</text>
+                <circle cx="335" cy="74" r="12" fill="#d1fae5" stroke="#059669" stroke-width="2"/><text x="335" y="78" text-anchor="middle" font-family="monospace" font-size="10.5" font-weight="800">4</text>
+                <circle cx="145" cy="122" r="12" fill="#fef3c7" stroke="#d97706" stroke-width="2"/><text x="145" y="126" text-anchor="middle" font-family="monospace" font-size="10.5" font-weight="800">5</text>
+                <circle cx="225" cy="122" r="12" fill="#fef3c7" stroke="#d97706" stroke-width="2"/><text x="225" y="126" text-anchor="middle" font-family="monospace" font-size="10.5" font-weight="800">6</text>
+                <circle cx="335" cy="122" r="12" fill="#fef3c7" stroke="#d97706" stroke-width="2"/><text x="335" y="126" text-anchor="middle" font-family="monospace" font-size="10.5" font-weight="800">7</text>
+                <circle cx="170" cy="169" r="12" fill="#ede9fe" stroke="#6d28d9" stroke-width="2"/><text x="170" y="173" text-anchor="middle" font-family="monospace" font-size="10.5" font-weight="800">8</text>
+                <circle cx="335" cy="169" r="12" fill="#ede9fe" stroke="#6d28d9" stroke-width="2"/><text x="335" y="173" text-anchor="middle" font-family="monospace" font-size="10.5" font-weight="800">10</text>
+                <circle cx="255" cy="206" r="12" fill="#fee2e2" stroke="#8b1e24" stroke-width="2"/><text x="255" y="210" text-anchor="middle" font-family="monospace" font-size="10.5" font-weight="800">9</text>
+              </svg>
+              <p class="t-text" style="font-size:0.71rem;color:var(--ink-muted);">
+                Líneas verdes: arcos del árbol (<code>parent[]</code>). Punteadas: arcos hacia nodos ya descubiertos (no reencolan ni sobrescriben padres).
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 04: BLOQUE 1 — CAMINO MÁS CORTO (BELTRÁN)
+           ========================================================= -->
+      <section class="slide" data-block="1 · Explicación BFS" data-speaker="Beltran Mendoza, Jean Paul Tomas">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">01</span> EXPLICACIÓN BFS · PROPIEDAD ESTRELLA (SECC. 9.3.3)</div>
+          <h2 class="s-title">Camino más corto en grafos NO ponderados mediante <code>parent[]</code></h2>
+        </header>
+        <div class="s-body">
+          <div class="cols-2">
+            <div class="t-box t-box-left-green">
+              <div class="t-label" style="color:var(--green);">¿POR QUÉ BFS GARANTIZA EL MÍNIMO DE ARCOS?</div>
+              <ul class="t-list">
+                <li><strong>Propiedad de distancia creciente:</strong> Todos los vértices a distancia <code>d</code> entran a la cola <em>antes</em> que cualquier vértice a distancia <code>d + 1</code>.</li>
+                <li><strong>Invariante del padre:</strong> La primera vez que descubrimos <code>y</code> desde <code>v</code>, fijamos <code>parent[y] = v</code> y <strong>jamás se sobrescribe</strong>. Es imposible llegar a <code>y</code> con menos arcos.</li>
+                <li><strong>Dos requisitos clave:</strong> 1) El camino mínimo parte únicamente desde la <strong>raíz <code>start</code></strong> usada en <code>bfs(g, start)</code>; 2) El grafo debe ser <strong>no ponderado</strong> (todos los arcos valen 1 salto).</li>
+              </ul>
+            </div>
+
+            <div class="t-box t-box-dark">
+              <div class="t-label">COMPARACIÓN: RUTA BFS VS DESVÍO LARGO (META: VÉRTICE 10)</div>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+                <div style="padding:8px 10px;background:var(--green-soft);border-left:4px solid var(--green);">
+                  <div style="font-weight:800;color:var(--green);font-size:0.79rem;">✓ Ruta que encuentra BFS (3 arcos):</div>
+                  <div class="stage-chain" style="margin-top:4px;">
+                    <span class="stage-pill p-sol">1</span><span>→</span>
+                    <span class="stage-pill p-sol">4</span><span>→</span>
+                    <span class="stage-pill p-sol">7</span><span>→</span>
+                    <span class="stage-pill p-sol">10</span>
+                  </div>
+                </div>
+                <div style="padding:8px 10px;background:var(--crimson-soft);border-left:4px solid var(--crimson);">
+                  <div style="font-weight:800;color:var(--crimson);font-size:0.79rem;">✕ Desvío largo posible (5 arcos):</div>
+                  <div class="stage-chain" style="margin-top:4px;">
+                    <span class="stage-pill">1</span><span>→</span>
+                    <span class="stage-pill">2</span><span>→</span>
+                    <span class="stage-pill">5</span><span>→</span>
+                    <span class="stage-pill">8</span><span>→</span>
+                    <span class="stage-pill">9</span><span>→</span>
+                    <span class="stage-pill">10</span>
+                  </div>
+                </div>
+                <p class="t-text" style="font-size:0.73rem;">
+                  Como <code>parent[]</code> apunta de hijo a padre (<code>10 → 7 → 4 → 1</code>), la rutina recursiva <code>find_path(1, 10, parent)</code> sube hasta la raíz y al volver imprime en orden directo: <strong><code>1 4 7 10</code></strong>.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="t-box" style="padding:8px 12px;">
+            <div class="t-label-muted">TABLA RESULTANTE DE PADRES Y DISTANCIAS (GRAFO DE 10 VÉRTICES)</div>
+            <table class="rep-table" style="margin-top:3px;">
+              <thead>
+                <tr><th>Vértice</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="rep-lbl">parent[]</td><td class="rep-root">-1</td><td>1</td><td>1</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>8</td><td class="rep-t">7</td></tr>
+                <tr><td class="rep-lbl">nivel[]</td><td>0</td><td>1</td><td>1</td><td>1</td><td>2</td><td>2</td><td>2</td><td>3</td><td>4</td><td class="rep-t">3</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 05: BLOQUE 2 — ALGORITMO BFS ANATOMÍA (YATACO)
+           ========================================================= -->
+      <section class="slide" data-block="2 · Algoritmo BFS" data-speaker="Yataco Huasasquiche, Jeferson Snyder">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">02</span> ALGORITMO BFS · ANATOMÍA DEL CÓDIGO</div>
+          <h2 class="s-title">Flujo exacto de <code>bfs()</code> y funciones gancho de Skiena</h2>
+        </header>
+        <div class="s-body">
+          <div class="cols-2">
+            <div class="cpp-box">
+<pre><span class="ty">void</span> <span class="fn">bfs</span>(<span class="ty">Graph</span>* g, <span class="ty">int</span> start) {
+    <span class="ty">queue</span>&lt;<span class="ty">int</span>&gt; q;
+    <span class="ty">int</span> v, y;
+
+    q.<span class="fn">push</span>(start);
+    discovered[start] = <span class="kw">true</span>;
+
+    <span class="kw">while</span> (!q.<span class="fn">empty</span>()) {
+        v = q.<span class="fn">front</span>();  <span class="cm">// Lee el vértice más antiguo</span>
+        q.<span class="fn">pop</span>();        <span class="cm">// Lo retira de la cola FIFO</span>
+
+        <span class="fn">process_vertex</span>(v);
+        processed[v] = <span class="kw">true</span>;
+
+        <span class="kw">for</span> (<span class="ty">int</span> i = <span class="nu">0</span>; i &lt; g-&gt;degree[v]; i++) {
+            y = g-&gt;edges[v][i];
+            <span class="kw">if</span> (<span class="fn">valid_edge</span>(y) == <span class="kw">true</span>) {
+                <span class="kw">if</span> (discovered[y] == <span class="kw">false</span>) {
+                    q.<span class="fn">push</span>(y);
+                    discovered[y] = <span class="kw">true</span>;
+                    parent[y] = v;
+                }
+                <span class="kw">if</span> (processed[y] == <span class="kw">false</span>)
+                    <span class="fn">process_edge</span>(v, y);
+            }
+        }
+    }
+}</pre>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div class="t-box t-box-left-blue">
+                <div class="t-label" style="color:var(--blue);">1 · CONVERSIÓN DEL LIBRO A C++</div>
+                <p class="t-text">La cola manual en C (<code>enqueue</code> / <code>dequeue</code>) pasa a <code>std::queue&lt;int&gt;</code>: en C++, <code>q.front()</code> consulta el frente y <code>q.pop()</code> lo retira sin retornar valor.</p>
+              </div>
+              <div class="t-box t-box-dark">
+                <div class="t-label">2 · ¿POR QUÉ <code>if (!processed[y])</code> PARA EL ARCO?</div>
+                <p class="t-text">En grafos no dirigidos cada arista <code>(u, v)</code> aparece dos veces en listas de adyacencia. Al marcar <code>processed[v] = true</code> <strong>antes</strong> del <code>for</code>, cuando luego evaluemos desde <code>y</code> hacia <code>v</code>, <code>processed[v]</code> ya es <code>true</code> y <strong><code>process_edge</code> no se duplica</strong>.</p>
+              </div>
+              <div class="t-box t-box-left-green">
+                <div class="t-label" style="color:var(--green);">3 · FUNCIONES GANCHO DE SKIENA</div>
+                <p class="t-text">Separando <code>valid_edge()</code>, <code>process_vertex()</code> y <code>process_edge()</code>, el mismo motor BFS resuelve conteo de arcos, bipartición o cierres de estaciones sin alterar el bucle principal.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 06: BLOQUE 2 — CÓDIGO FUENTE bfs.cpp (YATACO)
+           ========================================================= -->
+      <section class="slide" data-block="2 · Algoritmo BFS" data-speaker="Yataco Huasasquiche, Jeferson Snyder">
+        <header class="s-header" style="display:flex;justify-content:space-between;align-items:flex-end;">
+          <div>
+            <div class="s-kicker"><span class="s-kicker-num">02</span> ALGORITMO BFS · IMPLEMENTACIÓN COMPLETA</div>
+            <h2 class="s-title">Código fuente: <code>bfs.cpp</code> (10 vértices · 12 aristas)</h2>
+          </div>
+          <button class="ui-btn" id="btnCopyBfs" type="button">Copiar bfs.cpp</button>
+        </header>
+        <div class="s-body">
+          <div class="cpp-box" id="preBfsCpp">
+<pre><span class="kw">#include</span> <span class="st">&lt;iostream&gt;</span>
+<span class="kw">#include</span> <span class="st">&lt;queue&gt;</span>
+<span class="kw">using namespace</span> std;
+
+<span class="kw">const</span> <span class="ty">int</span> MAXV = <span class="nu">100</span>, MAXDEGREE = <span class="nu">50</span>;
+<span class="kw">struct</span> <span class="ty">Graph</span> { <span class="ty">int</span> edges[MAXV + <span class="nu">1</span>][MAXDEGREE]; <span class="ty">int</span> degree[MAXV + <span class="nu">1</span>]; <span class="ty">int</span> nvertices, nedges; };
+
+<span class="ty">bool</span> processed[MAXV + <span class="nu">1</span>], discovered[MAXV + <span class="nu">1</span>];
+<span class="ty">int</span> parent[MAXV + <span class="nu">1</span>], dist_nivel[MAXV + <span class="nu">1</span>];
+
+<span class="ty">void</span> <span class="fn">initialize_graph</span>(<span class="ty">Graph</span>* g) {
+    g-&gt;nvertices = <span class="nu">0</span>; g-&gt;nedges = <span class="nu">0</span>;
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="nu">1</span>; i &lt;= MAXV; i++) g-&gt;degree[i] = <span class="nu">0</span>;
+}
+
+<span class="ty">void</span> <span class="fn">insert_edge</span>(<span class="ty">Graph</span>* g, <span class="ty">int</span> x, <span class="ty">int</span> y, <span class="ty">bool</span> directed) {
+    <span class="kw">if</span> (g-&gt;degree[x] &gt;= MAXDEGREE) <span class="kw">return</span>;
+    g-&gt;edges[x][g-&gt;degree[x]++] = y;
+    <span class="kw">if</span> (!directed) <span class="fn">insert_edge</span>(g, y, x, <span class="kw">true</span>);
+    <span class="kw">else</span> g-&gt;nedges++;
+}
+
+<span class="ty">void</span> <span class="fn">initialize_search</span>(<span class="ty">Graph</span>* g) {
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="nu">1</span>; i &lt;= g-&gt;nvertices; i++) {
+        processed[i] = discovered[i] = <span class="kw">false</span>; parent[i] = -<span class="nu">1</span>; dist_nivel[i] = -<span class="nu">1</span>;
+    }
+}
+
+<span class="ty">bool</span> <span class="fn">valid_edge</span>(<span class="ty">int</span> y) { (<span class="ty">void</span>)y; <span class="kw">return true</span>; }
+<span class="ty">void</span> <span class="fn">process_vertex</span>(<span class="ty">int</span> v) { cout &lt;&lt; <span class="st">"Procesando v = "</span> &lt;&lt; v &lt;&lt; <span class="st">" (Nivel "</span> &lt;&lt; dist_nivel[v] &lt;&lt; <span class="st">")\n"</span>; }
+<span class="ty">void</span> <span class="fn">process_edge</span>(<span class="ty">int</span> x, <span class="ty">int</span> y) { cout &lt;&lt; <span class="st">"  [process_edge] ("</span> &lt;&lt; x &lt;&lt; <span class="st">", "</span> &lt;&lt; y &lt;&lt; <span class="st">")\n"</span>; }
+
+<span class="ty">void</span> <span class="fn">bfs</span>(<span class="ty">Graph</span>* g, <span class="ty">int</span> start) {
+    <span class="ty">queue</span>&lt;<span class="ty">int</span>&gt; q; <span class="ty">int</span> v, y;
+    q.<span class="fn">push</span>(start); discovered[start] = <span class="kw">true</span>; dist_nivel[start] = <span class="nu">0</span>;
+    <span class="kw">while</span> (!q.<span class="fn">empty</span>()) {
+        v = q.<span class="fn">front</span>(); q.<span class="fn">pop</span>();
+        <span class="fn">process_vertex</span>(v); processed[v] = <span class="kw">true</span>;
+        <span class="kw">for</span> (<span class="ty">int</span> i = <span class="nu">0</span>; i &lt; g-&gt;degree[v]; i++) {
+            y = g-&gt;edges[v][i];
+            <span class="kw">if</span> (<span class="fn">valid_edge</span>(y)) {
+                <span class="kw">if</span> (!discovered[y]) {
+                    q.<span class="fn">push</span>(y); discovered[y] = <span class="kw">true</span>; parent[y] = v; dist_nivel[y] = dist_nivel[v] + <span class="nu">1</span>;
+                }
+                <span class="kw">if</span> (!processed[y]) <span class="fn">process_edge</span>(v, y);
+            }
+        }
+    }
+}
+
+<span class="ty">void</span> <span class="fn">find_path</span>(<span class="ty">int</span> start, <span class="ty">int</span> end, <span class="ty">int</span> parents[]) {
+    <span class="kw">if</span> ((start == end) || (end == -<span class="nu">1</span>)) cout &lt;&lt; start;
+    <span class="kw">else</span> { <span class="fn">find_path</span>(start, parents[end], parents); cout &lt;&lt; <span class="st">" "</span> &lt;&lt; end; }
+}
+
+<span class="ty">int</span> <span class="fn">main</span>() {
+    <span class="ty">Graph</span> g; <span class="fn">initialize_graph</span>(&amp;g); g.nvertices = <span class="nu">10</span>;
+    <span class="ty">int</span> u[] = {<span class="nu">1</span>,<span class="nu">1</span>,<span class="nu">1</span>,<span class="nu">2</span>,<span class="nu">2</span>,<span class="nu">3</span>,<span class="nu">4</span>,<span class="nu">5</span>,<span class="nu">5</span>,<span class="nu">7</span>,<span class="nu">8</span>,<span class="nu">9</span>}, w[] = {<span class="nu">2</span>,<span class="nu">3</span>,<span class="nu">4</span>,<span class="nu">3</span>,<span class="nu">5</span>,<span class="nu">6</span>,<span class="nu">7</span>,<span class="nu">6</span>,<span class="nu">8</span>,<span class="nu">10</span>,<span class="nu">9</span>,<span class="nu">10</span>};
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="nu">0</span>; i &lt; <span class="nu">12</span>; i++) <span class="fn">insert_edge</span>(&amp;g, u[i], w[i], <span class="kw">false</span>);
+    <span class="fn">initialize_search</span>(&amp;g); <span class="fn">bfs</span>(&amp;g, <span class="nu">1</span>);
+    cout &lt;&lt; <span class="st">"Camino 1-&gt;10: "</span>; <span class="fn">find_path</span>(<span class="nu">1</span>, <span class="nu">10</span>, parent); cout &lt;&lt; <span class="st">"\n"</span>;
+    <span class="kw">return</span> <span class="nu">0</span>;
+}</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 07: BLOQUE 2 — SIMULADOR INTERACTIVO BFS (YATACO)
+           ========================================================= -->
+      <section class="slide" data-block="2 · Algoritmo BFS (Simulador)" data-speaker="Yataco Huasasquiche, Jeferson Snyder">
+        <header class="s-header" style="margin-bottom:5px;">
+          <div class="s-kicker"><span class="s-kicker-num">02</span> ALGORITMO BFS · SIMULADOR INTERACTIVO PASO A PASO</div>
+          <h2 class="s-title" style="font-size:clamp(1.06rem,1.62vw,1.4rem);">Simulador BFS: formación del árbol, cola FIFO y reportador de estados</h2>
+        </header>
+
+        <div class="s-body" style="gap:7px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;">
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              <button class="ui-btn active" id="bfsBtnViewFull" type="button">Grafo Completo</button>
+              <button class="ui-btn" id="bfsBtnViewTree" type="button">Solo Árbol Formándose</button>
+              <button class="ui-btn" id="bfsBtnPath10" type="button">Ruta Mínima 1 → 10</button>
+            </div>
+            <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+              <button class="ui-btn" id="bfsBtnReset" type="button">↺ Inicio</button>
+              <button class="ui-btn" id="bfsBtnPrev" type="button">◄ Atrás</button>
+              <button class="ui-btn ui-btn-dark" id="bfsBtnNext" type="button">Paso ►</button>
+              <button class="ui-btn" id="bfsBtnAuto" type="button">Auto ►►</button>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:10px;flex:1;min-height:0;">
+            <div class="t-box t-box-dark" style="padding:5px;display:flex;flex-direction:column;min-height:0;">
+              <div style="flex:1;min-height:0;position:relative;">
+                <svg id="bfsSvg" viewBox="0 0 540 310" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block;"></svg>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding:3px 6px;font-size:0.63rem;font-family:'JetBrains Mono',monospace;flex-wrap:wrap;gap:4px;">
+                <span><strong style="color:var(--blue);">●</strong> En cola (disc)</span>
+                <span><strong style="color:var(--amber);">●</strong> Actual (v)</span>
+                <span><strong style="color:var(--purple);">●</strong> Procesado</span>
+                <span><strong style="color:var(--green);">━</strong> Árbol / Ruta</span>
+                <span style="color:var(--ink-muted);">Clic en nodo = ver ruta</span>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:0;">
+              <div class="cols-4" style="gap:6px;">
+                <div class="big-kpi kpi-blue"><div class="big-kpi-num" id="bfsKpiDisc" style="font-size:1.08rem;">1</div><div class="big-kpi-lbl">descubiertos</div></div>
+                <div class="big-kpi kpi-purple"><div class="big-kpi-num" id="bfsKpiProc" style="font-size:1.08rem;">0</div><div class="big-kpi-lbl">procesados</div></div>
+                <div class="big-kpi"><div class="big-kpi-num" id="bfsKpiEdges" style="font-size:1.08rem;">0</div><div class="big-kpi-lbl">arcos eval.</div></div>
+                <div class="big-kpi kpi-green"><div class="big-kpi-num" id="bfsKpiLvl" style="font-size:1.08rem;">0</div><div class="big-kpi-lbl">nivel actual</div></div>
+              </div>
+
+              <div class="t-box" style="padding:6px 8px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span class="t-label-muted">COLA FIFO q (frente ← ... ← final)</span>
+                  <span class="badge-box blue" id="bfsPathBadge" style="padding:1px 6px;font-size:0.62rem;">Clic en un nodo</span>
+                </div>
+                <div id="bfsQueueRow" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:3px;min-height:25px;align-items:center;"></div>
+              </div>
+
+              <div class="t-box" style="padding:6px 8px;">
+                <div class="t-label-muted">REPORTADOR EN VIVO (disc[], proc[], parent[], nivel[])</div>
+                <table class="rep-table" id="bfsRepTable" style="margin-top:3px;"></table>
+              </div>
+
+              <div class="t-box t-box-left-blue" id="bfsStepNote" style="flex:1;justify-content:center;font-size:0.71rem;line-height:1.35;padding:7px 9px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 08: BLOQUE 3 — EXPLICACIÓN DFS (PERCY)
+           ========================================================= -->
+      <section class="slide" data-block="3 · Explicación DFS" data-speaker="Mendoza Oscanoa, Percy Saul">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">03</span> EXPLICACIÓN DFS · BÚSQUEDA EN PROFUNDIDAD</div>
+          <h2 class="s-title">¿Cómo piensa DFS? Recursión como Pila LIFO y Backtracking</h2>
+        </header>
+        <div class="s-body">
+          <div class="cols-2">
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="t-box t-box-left-crimson">
+                <div class="t-label">PRINCIPIO DE OPERACIÓN (SECCIÓN 9.4)</div>
+                <p class="t-text">
+                  <strong>DFS (Depth-First Search)</strong> funciona como un BFS que reemplaza la cola por una <strong>Pila (LIFO)</strong>. Al escribirse de forma recursiva, la propia <strong>pila de llamadas</strong> del programa administra el recorrido.
+                </p>
+                <ul class="t-list" style="margin-top:4px;">
+                  <li><strong>Avance profundo:</strong> Apenas encuentra un vecino <code>y</code> no descubierto, se sumerge de inmediato en <code>dfs(g, y)</code> sin esperar a los demás vecinos.</li>
+                  <li><strong>Retroceso (Backtracking):</strong> Al llegar a un callejón sin salida, marca <code>processed[v] = true</code> y regresa al padre para explorar ramas pendientes.</li>
+                </ul>
+              </div>
+
+              <div class="t-box t-box-dark">
+                <div class="t-label">DIFERENCIA CRÍTICA EN <code>processed[v]</code></div>
+                <p class="t-text">
+                  En BFS, <code>processed[v] = true</code> ocurre <em>antes</em> de revisar vecinos. En DFS, se marca <strong>al finalizar todas sus llamadas hijas</strong>. Por ello, todo nodo con <code>discovered == true</code> y <code>processed == false</code> es un <strong>ancestro activo en la pila</strong>.
+                </p>
+              </div>
+            </div>
+
+            <div class="t-box t-box-dark" style="justify-content:space-between;">
+              <div class="t-label">TRAZA DE PROFUNDIDAD + BACKTRACKING (ISLA 1: VÉRTICES 1..6)</div>
+              <svg viewBox="0 0 420 205" style="width:100%;height:auto;background:#fff;border:1px solid var(--border);">
+                <line x1="65" y1="52" x2="175" y2="52" stroke="#059669" stroke-width="2.6"/>
+                <line x1="175" y1="52" x2="295" y2="52" stroke="#059669" stroke-width="2.6"/>
+                <line x1="295" y1="52" x2="295" y2="145" stroke="#059669" stroke-width="2.6"/>
+                <line x1="175" y1="52" x2="175" y2="155" stroke="#059669" stroke-width="2.6"/>
+                <line x1="175" y1="155" x2="65" y2="155" stroke="#059669" stroke-width="2.6"/>
+                <line x1="65" y1="155" x2="65" y2="52" stroke="#8b1e24" stroke-width="2.4" stroke-dasharray="5,4"/>
+
+                <text x="120" y="42" text-anchor="middle" font-family="monospace" font-size="9.5" font-weight="700" fill="#059669">1°</text>
+                <text x="235" y="42" text-anchor="middle" font-family="monospace" font-size="9.5" font-weight="700" fill="#059669">2°</text>
+                <text x="312" y="100" font-family="monospace" font-size="9.5" font-weight="700" fill="#059669">3°</text>
+                <text x="318" y="149" font-family="monospace" font-size="9" font-weight="800" fill="#6d28d9">Sin salida ↺</text>
+                <text x="192" y="106" font-family="monospace" font-size="9.5" font-weight="700" fill="#059669">4°</text>
+                <text x="120" y="172" text-anchor="middle" font-family="monospace" font-size="9.5" font-weight="700" fill="#059669">5°</text>
+                <text x="34" y="106" text-anchor="middle" font-family="monospace" font-size="9" font-weight="800" fill="#8b1e24">Ciclo!</text>
+
+                <circle cx="65" cy="52" r="15" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.2"/><text x="65" y="56" text-anchor="middle" font-family="monospace" font-size="11" font-weight="800">1</text>
+                <circle cx="175" cy="52" r="15" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.2"/><text x="175" y="56" text-anchor="middle" font-family="monospace" font-size="11" font-weight="800">2</text>
+                <circle cx="295" cy="52" r="15" fill="#ede9fe" stroke="#6d28d9" stroke-width="2"/><text x="295" y="56" text-anchor="middle" font-family="monospace" font-size="11" font-weight="800">4</text>
+                <circle cx="295" cy="145" r="15" fill="#ede9fe" stroke="#6d28d9" stroke-width="2"/><text x="295" y="149" text-anchor="middle" font-family="monospace" font-size="11" font-weight="800">5</text>
+                <circle cx="175" cy="155" r="15" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.2"/><text x="175" y="159" text-anchor="middle" font-family="monospace" font-size="11" font-weight="800">3</text>
+                <circle cx="65" cy="155" r="15" fill="#fee2e2" stroke="#8b1e24" stroke-width="2.2"/><text x="65" y="159" text-anchor="middle" font-family="monospace" font-size="11" font-weight="800">6</text>
+              </svg>
+              <p class="t-text" style="font-size:0.71rem;color:var(--ink-muted);">
+                Orden de visita: <code>1 → 2 → 4 → 5</code> (retrocede a <code>4</code> y <code>2</code>) <code>→ 3 → 6</code> (detecta ciclo <code>(6, 1)</code>).
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 09: BLOQUE 3 — CICLOS E ISLAS (PERCY)
+           ========================================================= -->
+      <section class="slide" data-block="3 · Explicación DFS" data-speaker="Mendoza Oscanoa, Percy Saul">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">03</span> EXPLICACIÓN DFS · APLICACIONES ESTRELLA DEL LIBRO</div>
+          <h2 class="s-title">Detección de Ciclos (Arcos hacia Atrás) e Islas (Componentes Conexas)</h2>
+        </header>
+        <div class="s-body">
+          <div class="cols-2">
+            <div class="t-box t-box-left-crimson">
+              <div class="t-label">1 · DETECCIÓN DE CICLOS (SECCIÓN 9.4.1)</div>
+              <div class="t-heading">Arcos del Árbol vs. Arcos hacia Atrás</div>
+              <p class="t-text">En un grafo no dirigido, DFS clasifica cada arista en dos tipos:</p>
+              <ul class="t-list">
+                <li><strong>Arco del árbol:</strong> conecta con un hijo nuevo (o visto de regreso, con el padre directo <code>parent[x] == y</code>).</li>
+                <li><strong>Arco hacia atrás (<em>back edge</em>):</strong> desde <code>x</code> vemos a un vecino <code>y</code> que sigue abierto en la pila (<code>discovered[y] &amp;&amp; !processed[y]</code>) y <strong><code>parent[x] != y</code></strong>.</li>
+              </ul>
+              <div class="t-box t-box-left-amber" style="padding:7px 10px;margin-top:4px;">
+                <span style="font-size:0.75rem;">Ese arco cierra un lazo hacia un ancestro → <strong>existe un ciclo</strong>, reconstruible con <code>find_path(y, x, parent)</code>.</span>
+              </div>
+            </div>
+
+            <div class="t-box t-box-left-green">
+              <div class="t-label" style="color:var(--green);">2 · DETECCIÓN DE ISLAS / COMPONENTES (SECCIÓN 9.4.2)</div>
+              <div class="t-heading">¿Cómo salta de una isla a otra?</div>
+              <p class="t-text">Una <strong>componente conexa (isla)</strong> es un subconjunto maximal de vértices mutuamente alcanzables.</p>
+              <ul class="t-list">
+                <li>Un único <code>dfs(g, 1)</code> queda limitado a la primera isla.</li>
+                <li>El bucle externo <code>for (i = 1..V)</code> recorre todos los nodos: cada vez que encuentra <code>!discovered[i]</code>, descubre una <strong>nueva isla</strong> y lanza <code>dfs(g, i)</code>.</li>
+                <li>En <code>parent[]</code>, <strong>cada valor <code>-1</code> señala la raíz de una isla</strong> (bosque DFS).</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="t-box t-box-dark" style="padding:9px 14px;">
+            <p class="t-text">
+              <strong>Sinergia en <code>dfs.cpp</code>:</strong> Al ejecutar <code>connected_components(&amp;g)</code> sin activar <code>finished = true</code>, el programa enumera todas las islas del grafo <strong>y simultáneamente</strong> detecta qué islas contienen ciclos y cuáles son árboles puros.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 10: BLOQUE 4 — ALGORITMO DFS + GUÍA DE FUNCIONES (JOHN)
+           ========================================================= -->
+      <section class="slide" data-block="4 · Algoritmo DFS" data-speaker="Tucto Lozano, John Piero">
+        <header class="s-header" style="margin-bottom:7px;">
+          <div class="s-kicker"><span class="s-kicker-num">04</span> ALGORITMO DFS · ANATOMÍA Y APOYO POR FUNCIÓN</div>
+          <h2 class="s-title" style="font-size:clamp(1.12rem,1.72vw,1.52rem);">Anatomía de <code>dfs()</code>, detección de ciclos e islas — Guía de funciones</h2>
+        </header>
+        <div class="s-body">
+          <div class="cols-2" style="flex:1;min-height:0;gap:14px;">
+            <!-- Columna izquierda: 3 bloques de código limpios -->
+            <div style="display:flex;flex-direction:column;gap:7px;min-height:0;">
+              <div class="cpp-box" style="flex:1.55;padding:7px 11px;">
+<pre><span class="ty">void</span> <span class="fn">dfs</span>(<span class="ty">Graph</span>* g, <span class="ty">int</span> v) {
+    <span class="ty">int</span> y;
+    <span class="kw">if</span> (finished) <span class="kw">return</span>;
+
+    discovered[v] = <span class="kw">true</span>;
+    <span class="fn">process_vertex</span>(v);
+
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="nu">0</span>; i &lt; g-&gt;degree[v]; i++) {
+        y = g-&gt;edges[v][i];
+        <span class="kw">if</span> (<span class="fn">valid_edge</span>(y)) {
+            <span class="kw">if</span> (!discovered[y]) {
+                parent[y] = v;
+                <span class="fn">dfs</span>(g, y);          <span class="cm">// Baja por la rama</span>
+            } <span class="kw">else if</span> (!processed[y]) {
+                <span class="fn">process_edge</span>(v, y); <span class="cm">// Evalúa ancestro</span>
+            }
+        }
+        <span class="kw">if</span> (finished) <span class="kw">return</span>;
+    }
+    processed[v] = <span class="kw">true</span>;            <span class="cm">// Termina al volver</span>
+}</pre>
+              </div>
+              <div class="cpp-box" style="flex:0.65;padding:6px 11px;">
+<pre><span class="ty">void</span> <span class="fn">process_edge</span>(<span class="ty">int</span> x, <span class="ty">int</span> y) {
+    <span class="kw">if</span> (parent[x] != y) { <span class="cm">// ¡Arco hacia atrás!</span>
+        cout &lt;&lt; <span class="st">"Ciclo: "</span>; <span class="fn">find_path</span>(y, x, parent);
+        <span class="cm">// finished = true; // Detiene al 1er ciclo</span>
+    }
+}</pre>
+              </div>
+              <div class="cpp-box" style="flex:0.55;padding:6px 11px;">
+<pre><span class="ty">void</span> <span class="fn">connected_components</span>(<span class="ty">Graph</span>* g) {
+    <span class="ty">int</span> c = <span class="nu">0</span>; <span class="fn">initialize_search</span>(g);
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="nu">1</span>; i &lt;= g-&gt;nvertices; i++)
+        <span class="kw">if</span> (!discovered[i]) { c++; <span class="fn">dfs</span>(g, i); }
+}</pre>
+              </div>
+            </div>
+
+            <!-- Columna derecha: 4 tarjetas didácticas de apoyo -->
+            <div style="display:flex;flex-direction:column;justify-content:space-between;gap:7px;min-height:0;">
+              <div class="t-box t-box-left-blue" style="padding:7px 10px;gap:3px;flex:1;justify-content:center;">
+                <div class="t-label" style="color:var(--blue);">1 · <code>dfs(g, v)</code> — MOTOR RECURSIVO</div>
+                <p class="t-text" style="font-size:clamp(0.65rem,0.8vw,0.75rem);line-height:1.34;">
+                  Marca <code>discovered[v] = true</code> al entrar y ejecuta <code>process_vertex(v)</code>. Si un vecino <code>y</code> es nuevo, guarda <code>parent[y] = v</code> y baja de inmediato (<code>dfs(g, y)</code>). Recién al terminar todas sus ramas marca <code>processed[v] = true</code> (<em>backtrack</em>).
+                </p>
+              </div>
+
+              <div class="t-box t-box-left-crimson" style="padding:7px 10px;gap:3px;flex:1;justify-content:center;background:var(--crimson-soft);">
+                <div class="t-label">2 · <code>process_edge(x, y)</code> Y <code>find_path()</code> — CICLOS</div>
+                <p class="t-text" style="font-size:clamp(0.65rem,0.8vw,0.75rem);line-height:1.34;">
+                  Solo se dispara si <code>y</code> sigue activo en la pila (<code>!processed[y]</code>). Compara <code>parent[x] != y</code> para ignorar el retorno al padre directo; si se cumple, halló un <strong>arco hacia atrás (ciclo)</strong> y <code>find_path(y, x, parent)</code> imprime el lazo. La bandera <code>finished</code> permite frenar al 1.er ciclo o continuar.
+                </p>
+              </div>
+
+              <div class="t-box t-box-left-green" style="padding:7px 10px;gap:3px;flex:1;justify-content:center;">
+                <div class="t-label" style="color:var(--green);">3 · <code>connected_components(g)</code> — ISLAS</div>
+                <p class="t-text" style="font-size:clamp(0.65rem,0.8vw,0.75rem);line-height:1.34;">
+                  Resetea los arreglos con <code>initialize_search(g)</code> y barre del <code>1</code> al <code>nvertices</code>. Cada <code>!discovered[i]</code> abre una <strong>isla nueva</strong> (<code>c++</code>), lanza <code>dfs(g, i)</code> para recorrerla completa y deja <code>parent[i] = -1</code> como raíz.
+                </p>
+              </div>
+
+              <div class="t-box t-box-left-purple" style="padding:7px 10px;gap:3px;flex:1;justify-content:center;">
+                <div class="t-label" style="color:var(--purple);">4 · <code>process_vertex(v)</code> Y <code>valid_edge(y)</code> — GANCHOS DE SKIENA</div>
+                <p class="t-text" style="font-size:clamp(0.65rem,0.8vw,0.75rem);line-height:1.34;">
+                  <code>process_vertex(v)</code> define qué acción hacer al entrar al nodo (ej. imprimir <code>[Entra] v</code>); <code>valid_edge(y)</code> filtra si se permite cruzar hacia <code>y</code>, lo que permite bloquear estaciones cerradas sin tocar una sola línea de <code>dfs()</code>.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 11: BLOQUE 4 — CÓDIGO FUENTE dfs.cpp (JOHN)
+           ========================================================= -->
+      <section class="slide" data-block="4 · Algoritmo DFS" data-speaker="Tucto Lozano, John Piero">
+        <header class="s-header" style="display:flex;justify-content:space-between;align-items:flex-end;">
+          <div>
+            <div class="s-kicker"><span class="s-kicker-num">04</span> ALGORITMO DFS · IMPLEMENTACIÓN COMPLETA</div>
+            <h2 class="s-title">Código fuente: <code>dfs.cpp</code> (10 vértices · 3 islas + detección de ciclo)</h2>
+          </div>
+          <button class="ui-btn" id="btnCopyDfs" type="button">Copiar dfs.cpp</button>
+        </header>
+        <div class="s-body">
+          <div class="cpp-box" id="preDfsCpp">
+<pre><span class="kw">#include</span> <span class="st">&lt;iostream&gt;</span>
+<span class="kw">using namespace</span> std;
+
+<span class="kw">const</span> <span class="ty">int</span> MAXV = <span class="nu">100</span>, MAXDEGREE = <span class="nu">50</span>;
+<span class="kw">struct</span> <span class="ty">Graph</span> { <span class="ty">int</span> edges[MAXV + <span class="nu">1</span>][MAXDEGREE]; <span class="ty">int</span> degree[MAXV + <span class="nu">1</span>]; <span class="ty">int</span> nvertices, nedges; };
+
+<span class="ty">bool</span> processed[MAXV + <span class="nu">1</span>], discovered[MAXV + <span class="nu">1</span>], finished = <span class="kw">false</span>;
+<span class="ty">int</span> parent[MAXV + <span class="nu">1</span>];
+
+<span class="ty">void</span> <span class="fn">initialize_graph</span>(<span class="ty">Graph</span>* g) {
+    g-&gt;nvertices = <span class="nu">0</span>; g-&gt;nedges = <span class="nu">0</span>;
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="nu">1</span>; i &lt;= MAXV; i++) g-&gt;degree[i] = <span class="nu">0</span>;
+}
+<span class="ty">void</span> <span class="fn">insert_edge</span>(<span class="ty">Graph</span>* g, <span class="ty">int</span> x, <span class="ty">int</span> y, <span class="ty">bool</span> directed) {
+    <span class="kw">if</span> (g-&gt;degree[x] &gt;= MAXDEGREE) <span class="kw">return</span>;
+    g-&gt;edges[x][g-&gt;degree[x]++] = y;
+    <span class="kw">if</span> (!directed) <span class="fn">insert_edge</span>(g, y, x, <span class="kw">true</span>); <span class="kw">else</span> g-&gt;nedges++;
+}
+<span class="ty">void</span> <span class="fn">initialize_search</span>(<span class="ty">Graph</span>* g) {
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="nu">1</span>; i &lt;= g-&gt;nvertices; i++) {
+        processed[i] = discovered[i] = <span class="kw">false</span>; parent[i] = -<span class="nu">1</span>;
+    }
+    finished = <span class="kw">false</span>;
+}
+<span class="ty">bool</span> <span class="fn">valid_edge</span>(<span class="ty">int</span> y) { (<span class="ty">void</span>)y; <span class="kw">return true</span>; }
+<span class="ty">void</span> <span class="fn">process_vertex</span>(<span class="ty">int</span> v) { cout &lt;&lt; <span class="st">"[Entra] "</span> &lt;&lt; v &lt;&lt; <span class="st">"\n"</span>; }
+<span class="ty">void</span> <span class="fn">find_path</span>(<span class="ty">int</span> start, <span class="ty">int</span> end, <span class="ty">int</span> parents[]) {
+    <span class="kw">if</span> ((start == end) || (end == -<span class="nu">1</span>)) cout &lt;&lt; start;
+    <span class="kw">else</span> { <span class="fn">find_path</span>(start, parents[end], parents); cout &lt;&lt; <span class="st">" "</span> &lt;&lt; end; }
+}
+<span class="ty">void</span> <span class="fn">process_edge</span>(<span class="ty">int</span> x, <span class="ty">int</span> y) {
+    <span class="kw">if</span> (parent[x] != y) {
+        cout &lt;&lt; <span class="st">"  [CICLO!] ("</span> &lt;&lt; x &lt;&lt; <span class="st">", "</span> &lt;&lt; y &lt;&lt; <span class="st">"): "</span>;
+        <span class="fn">find_path</span>(y, x, parent); cout &lt;&lt; <span class="st">"\n"</span>;
+        <span class="cm">// finished = true;</span>
+    }
+}
+<span class="ty">void</span> <span class="fn">dfs</span>(<span class="ty">Graph</span>* g, <span class="ty">int</span> v) {
+    <span class="ty">int</span> y; <span class="kw">if</span> (finished) <span class="kw">return</span>;
+    discovered[v] = <span class="kw">true</span>; <span class="fn">process_vertex</span>(v);
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="nu">0</span>; i &lt; g-&gt;degree[v]; i++) {
+        y = g-&gt;edges[v][i];
+        <span class="kw">if</span> (<span class="fn">valid_edge</span>(y)) {
+            <span class="kw">if</span> (!discovered[y]) { parent[y] = v; <span class="fn">dfs</span>(g, y); }
+            <span class="kw">else if</span> (!processed[y]) <span class="fn">process_edge</span>(v, y);
+        }
+        <span class="kw">if</span> (finished) <span class="kw">return</span>;
+    }
+    processed[v] = <span class="kw">true</span>;
+}
+<span class="ty">void</span> <span class="fn">connected_components</span>(<span class="ty">Graph</span>* g) {
+    <span class="ty">int</span> c = <span class="nu">0</span>; <span class="fn">initialize_search</span>(g);
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="nu">1</span>; i &lt;= g-&gt;nvertices; i++)
+        <span class="kw">if</span> (!discovered[i]) { cout &lt;&lt; <span class="st">"Isla #"</span> &lt;&lt; ++c &lt;&lt; <span class="st">"\n"</span>; <span class="fn">dfs</span>(g, i); }
+}
+<span class="ty">int</span> <span class="fn">main</span>() {
+    <span class="ty">Graph</span> g; <span class="fn">initialize_graph</span>(&amp;g); g.nvertices = <span class="nu">10</span>;
+    <span class="ty">int</span> u[] = {<span class="nu">1</span>,<span class="nu">2</span>,<span class="nu">4</span>,<span class="nu">2</span>,<span class="nu">3</span>,<span class="nu">6</span>,<span class="nu">7</span>,<span class="nu">7</span>}, w[] = {<span class="nu">2</span>,<span class="nu">4</span>,<span class="nu">5</span>,<span class="nu">3</span>,<span class="nu">6</span>,<span class="nu">1</span>,<span class="nu">8</span>,<span class="nu">9</span>};
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="nu">0</span>; i &lt; <span class="nu">8</span>; i++) <span class="fn">insert_edge</span>(&amp;g, u[i], w[i], <span class="kw">false</span>);
+    <span class="fn">connected_components</span>(&amp;g);
+    <span class="kw">return</span> <span class="nu">0</span>;
+}</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 12: BLOQUE 4 — SIMULADOR INTERACTIVO DFS (JOHN)
+           ========================================================= -->
+      <section class="slide" data-block="4 · Algoritmo DFS (Simulador)" data-speaker="Tucto Lozano, John Piero">
+        <header class="s-header" style="margin-bottom:5px;">
+          <div class="s-kicker"><span class="s-kicker-num">04</span> ALGORITMO DFS · SIMULADOR INTERACTIVO PASO A PASO</div>
+          <h2 class="s-title" style="font-size:clamp(1.06rem,1.62vw,1.4rem);">Simulador DFS: pila de recursión, ciclos, backtracking y salto entre islas</h2>
+        </header>
+
+        <div class="s-body" style="gap:7px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;">
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              <button class="ui-btn active" id="dfsBtnScenIslands" type="button">Grafo dfs.cpp (3 Islas + Ciclo)</button>
+              <button class="ui-btn" id="dfsBtnScenBfs" type="button">Mismo de bfs.cpp (Comparar)</button>
+              <button class="ui-btn" id="dfsBtnViewMode" type="button">Vista: Grafo Completo</button>
+            </div>
+            <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+              <button class="ui-btn" id="dfsBtnReset" type="button">↺ Inicio</button>
+              <button class="ui-btn" id="dfsBtnPrev" type="button">◄ Atrás</button>
+              <button class="ui-btn ui-btn-dark" id="dfsBtnNext" type="button">Paso ►</button>
+              <button class="ui-btn" id="dfsBtnAuto" type="button">Auto ►►</button>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:10px;flex:1;min-height:0;">
+            <div class="t-box t-box-dark" style="padding:5px;display:flex;flex-direction:column;min-height:0;">
+              <div style="flex:1;min-height:0;position:relative;">
+                <svg id="dfsSvg" viewBox="0 0 540 310" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block;"></svg>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding:3px 6px;font-size:0.63rem;font-family:'JetBrains Mono',monospace;flex-wrap:wrap;gap:4px;">
+                <span><strong style="color:var(--blue);">●</strong> En pila (disc)</span>
+                <span><strong style="color:var(--amber);">●</strong> Actual (v)</span>
+                <span><strong style="color:var(--purple);">●</strong> Procesado</span>
+                <span><strong style="color:var(--crimson);">┈</strong> Ciclo (back)</span>
+                <span style="color:var(--ink-muted);">Clic en nodo = ver ruta</span>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:0;">
+              <div class="cols-4" style="gap:6px;">
+                <div class="big-kpi kpi-blue"><div class="big-kpi-num" id="dfsKpiDisc" style="font-size:1.08rem;">0</div><div class="big-kpi-lbl">descubiertos</div></div>
+                <div class="big-kpi kpi-purple"><div class="big-kpi-num" id="dfsKpiProc" style="font-size:1.08rem;">0</div><div class="big-kpi-lbl">procesados</div></div>
+                <div class="big-kpi kpi-green"><div class="big-kpi-num" id="dfsKpiIslands" style="font-size:1.08rem;">0</div><div class="big-kpi-lbl">islas</div></div>
+                <div class="big-kpi"><div class="big-kpi-num" id="dfsKpiCycles" style="font-size:1.08rem;">0</div><div class="big-kpi-lbl">ciclos</div></div>
+              </div>
+
+              <div class="t-box" style="padding:6px 8px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span class="t-label-muted">PILA DE RECURSIÓN ACTIVA (LIFO)</span>
+                  <span class="badge-box crimson" id="dfsPathBadge" style="padding:1px 6px;font-size:0.62rem;">Clic en un nodo</span>
+                </div>
+                <div id="dfsStackRow" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:3px;min-height:25px;align-items:center;"></div>
+              </div>
+
+              <div class="t-box" style="padding:6px 8px;">
+                <div class="t-label-muted">REPORTADOR EN VIVO (disc[], proc[], parent[])</div>
+                <table class="rep-table" id="dfsRepTable" style="margin-top:3px;"></table>
+              </div>
+
+              <div class="t-box t-box-left-crimson" id="dfsStepNote" style="flex:1;justify-content:center;font-size:0.71rem;line-height:1.35;padding:7px 9px;background:var(--crimson-soft);"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 13: BLOQUE 5 — ANÁLISIS DE COMPLEJIDAD TEORÍA (MICHELL)
+           ========================================================= -->
+      <section class="slide" data-block="5 · Análisis de Complejidad" data-speaker="Medrano Chero, Luis Michell">
+        <header class="s-header" style="margin-bottom:7px;">
+          <div class="s-kicker"><span class="s-kicker-num">05</span> ANÁLISIS DE COMPLEJIDAD · TEORÍA COMPARADA</div>
+          <h2 class="s-title">¿Por qué BFS y DFS cuestan <code>O(V + E)</code> y NO <code>O(V · E)</code>?</h2>
+        </header>
+        <div class="s-body" style="gap:8px;">
+          <div class="cols-3">
+            <div class="t-box t-box-left-blue" style="padding:8px 11px;">
+              <div class="t-label" style="color:var(--blue);">1 · CADA VÉRTICE ENTRA 1 VEZ</div>
+              <div class="t-heading">O(V)</div>
+              <p class="t-text" style="font-size:0.74rem;">Gracias a <code>!discovered[y]</code>, cada nodo entra una sola vez a la cola o a la pila. En <code>connected_components()</code>, los ya marcados se saltan en <code>O(1)</code>.</p>
+            </div>
+            <div class="t-box t-box-left-green" style="padding:8px 11px;">
+              <div class="t-label" style="color:var(--green);">2 · SUMA DE VECINOS = 2E</div>
+              <div class="t-heading">O(E)</div>
+              <p class="t-text" style="font-size:0.74rem;">El <code>for</code> interno solo recorre <code>degree[v]</code>. Con <strong>V=10, E=12</strong>: en vez de <code>10 × 12 = 120</code> pasos, hace solo <code>10 + 2(12) = 34</code> pasos.</p>
+            </div>
+            <div class="t-box t-box-left-purple" style="padding:8px 11px;">
+              <div class="t-label" style="color:var(--purple);">3 · MEMORIA Y CICLOS</div>
+              <div class="t-heading">Espacio O(V)</div>
+              <p class="t-text" style="font-size:0.74rem;">Cola FIFO crece en grafos anchos; Pila LIFO en grafos profundos. En ciclos con <code>finished=true</code>: mejor caso <strong>Ω(1)</strong>, peor caso <strong>O(V + E)</strong> (árbol).</p>
+            </div>
+          </div>
+
+          <table class="clean-table">
+            <thead>
+              <tr>
+                <th>CRITERIO</th>
+                <th>BFS (BÚSQUEDA EN ANCHURA)</th>
+                <th>DFS (BÚSQUEDA EN PROFUNDIDAD)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Estructura auxiliar</strong></td>
+                <td>Cola explícita <strong>FIFO</strong> (<code>std::queue</code>)</td>
+                <td>Pila de llamadas <strong>LIFO</strong> (recursión)</td>
+              </tr>
+              <tr>
+                <td><strong>Tiempo (Listas de Adyacencia)</strong></td>
+                <td><strong><code>O(V + E)</code></strong> (con matriz subiría a <code>O(V<sup>2</sup>)</code>)</td>
+                <td><strong><code>O(V + E)</code></strong> (incluye <code>connected_components</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Complejidad Espacial</strong></td>
+                <td><strong><code>O(V)</code></strong> (pico en niveles muy anchos)</td>
+                <td><strong><code>O(V)</code></strong> (pico en ramas muy profundas)</td>
+              </tr>
+              <tr class="hl-green">
+                <td><strong>Problema estrella</strong></td>
+                <td>Camino más corto en grafos sin pesos</td>
+                <td>Detección de ciclos, <em>backtracking</em> e islas</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="math-banner" style="padding:7px 14px;">
+            <span><strong>T<sub>BFS</sub>(V, E) = T<sub>DFS</sub>(V, E) = O(V + E)</strong> &nbsp;·&nbsp; <strong>Espacio = O(V)</strong></span>
+            <span class="badge-box crimson">Mismo orden asintótico · Distinto propósito</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 14: BLOQUE 5 — BENCHMARKS REALES C++ (MICHELL)
+           ========================================================= -->
+      <section class="slide" data-block="5 · Análisis de Complejidad" data-speaker="Medrano Chero, Luis Michell">
+        <header class="s-header" style="margin-bottom:6px;">
+          <div class="s-kicker"><span class="s-kicker-num">05</span> ANÁLISIS DE COMPLEJIDAD · BENCHMARKS EN C++ (g++ -O2 · 200 REPS · E = 3V)</div>
+          <h2 class="s-title" style="font-size:clamp(1.1rem,1.7vw,1.48rem);">Resultados reales BFS vs. DFS y comparativa gráfica lineal</h2>
+        </header>
+        <div class="s-body">
+          <div class="cols-2">
+            <div style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
+              <table class="clean-table">
+                <thead>
+                  <tr>
+                    <th>V</th>
+                    <th class="num">E (3V)</th>
+                    <th class="num">Ops (V+2E)</th>
+                    <th class="num">BFS (µs)</th>
+                    <th class="num">DFS (µs)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="hl-blue"><td><strong>250</strong></td><td class="num">750</td><td class="num">1,750</td><td class="num"><strong>6.9 µs</strong></td><td class="num"><strong>4.7 µs</strong></td></tr>
+                  <tr><td><strong>500</strong></td><td class="num">1,500</td><td class="num">3,500</td><td class="num">11.2 µs</td><td class="num">6.6 µs</td></tr>
+                  <tr><td><strong>1,000</strong></td><td class="num">3,000</td><td class="num">7,000</td><td class="num">11.5 µs</td><td class="num">13.1 µs</td></tr>
+                  <tr><td><strong>1,500</strong></td><td class="num">4,500</td><td class="num">10,500</td><td class="num">17.2 µs</td><td class="num">19.7 µs</td></tr>
+                  <tr><td><strong>2,000</strong></td><td class="num">6,000</td><td class="num">14,000</td><td class="num">24.3 µs</td><td class="num">26.9 µs</td></tr>
+                  <tr><td><strong>3,000</strong></td><td class="num">9,000</td><td class="num">21,000</td><td class="num">51.9 µs</td><td class="num">41.5 µs</td></tr>
+                  <tr><td><strong>4,000</strong></td><td class="num">12,000</td><td class="num">28,000</td><td class="num">49.2 µs</td><td class="num">57.2 µs</td></tr>
+                  <tr class="hl-green"><td><strong>5,000</strong></td><td class="num">15,000</td><td class="num">35,000</td><td class="num"><strong>68.4 µs</strong></td><td class="num"><strong>83.6 µs</strong></td></tr>
+                </tbody>
+              </table>
+
+              <div class="t-box t-box-left-blue" style="padding:8px 10px;">
+                <p class="t-text" style="font-size:0.74rem;">
+                  <strong>Validación empírica:</strong> Al multiplicar el grafo <strong>×20</strong> (250 → 5,000 vértices), las operaciones crecen exactamente ×20 (1,750 → 35,000) y ambos tiempos suben en recta lineal dentro de microsegundos, confirmando <strong><code>O(V + E)</code></strong>.
+                </p>
+              </div>
+            </div>
+
+            <div class="t-box t-box-dark" style="display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;">
+                <span class="t-label">GRÁFICA COMPARATIVA LINEAL (E = 3V)</span>
+                <div style="display:flex;gap:4px;">
+                  <button class="ui-btn active" id="cmpBtnTime" type="button">Tiempo (µs)</button>
+                  <button class="ui-btn" id="cmpBtnOps" type="button">Operaciones (V+2E)</button>
+                </div>
+              </div>
+              <svg id="cmpChartSvg" viewBox="0 0 440 218" preserveAspectRatio="xMidYMid meet" style="width:100%;flex:1;min-height:0;"></svg>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.69rem;color:var(--ink-muted);border-top:1px solid var(--border);padding-top:4px;">
+                <span><strong style="color:var(--blue);">━ ●</strong> BFS (6.9 → 68.4 µs) &nbsp; <strong style="color:var(--crimson);">━ ■</strong> DFS (4.7 → 83.6 µs)</span>
+                <span>200 repeticiones promediadas</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 15: BLOQUE 6 — APLICACIÓN REAL MODELADO (MANUEL)
+           ========================================================= -->
+      <section class="slide" data-block="6 · Aplicación Real: Red de Lima" data-speaker="Cuello Inche, Manuel Benito">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">06</span> APLICACIÓN REAL · RED DE TRANSPORTE INTEGRADO DE LIMA</div>
+          <h2 class="s-title">Modelado de 12 estaciones, transbordos y contingencias con BFS y DFS</h2>
+        </header>
+        <div class="s-body">
+          <div class="cols-2">
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div class="t-box t-box-dark">
+                <div class="t-label">GRAFO NO DIRIGIDO DE 12 ESTACIONES CLAVE</div>
+                <p class="t-text">
+                  Integra <strong>Metropolitano</strong> (<code>Naranjal, UNI, Caquetá, Estación Central, Javier Prado, Matellini</code>), <strong>Línea 1 del Metro</strong> (<code>Bayóvar, Grau, La Cultura, Villa El Salvador</code>) y <strong>Corredores</strong> (<code>Arequipa, La Marina</code>) en 14 enlaces bidireccionales.
+                </p>
+              </div>
+
+              <div class="t-box t-box-left-blue">
+                <div class="t-label" style="color:var(--blue);">¿QUÉ RESUELVE BFS EN LA RED?</div>
+                <p class="t-text">
+                  Encuentra la ruta con <strong>menos paradas y transbordos</strong> entre origen y destino mediante <code>parent[]</code> y <code>find_path()</code>, recalculando desvíos si una estación se cierra.
+                </p>
+              </div>
+
+              <div class="t-box t-box-left-crimson" style="background:var(--crimson-soft);">
+                <div class="t-label">¿QUÉ RESUELVE DFS EN LA RED?</div>
+                <p class="t-text">
+                  Ante cierres por obras o paros, <code>connected_components()</code> detecta cuántas <strong>islas incomunicadas</strong> quedaron y <code>process_edge()</code> identifica <strong>anillos/ciclos de desvío</strong> alterno.
+                </p>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div class="cpp-box" style="flex:1;">
+                <div style="font-family:monospace;font-size:0.62rem;color:#94a3b8;margin-bottom:5px;border-bottom:1px solid #334155;padding-bottom:3px;">
+                  USO REAL DEL GANCHO valid_edge(y) DE SKIENA
+                </div>
+<pre><span class="cm">// Arreglo de contingencias (true = estación cerrada por paro u obra)</span>
+<span class="ty">bool</span> bloqueado[MAXV + <span class="nu">1</span>];
+
+<span class="cm">// Redefinición en 1 línea: bloquea el paso hacia estaciones cerradas en O(1)</span>
+<span class="ty">bool</span> <span class="fn">valid_edge</span>(<span class="ty">int</span> y) {
+    <span class="kw">return</span> !bloqueado[y];
+}
+
+<span class="cm">// Ejemplo: corte en Est. Central (4) y Javier Prado (5)</span>
+bloqueado[<span class="nu">4</span>] = <span class="kw">true</span>;
+bloqueado[<span class="nu">5</span>] = <span class="kw">true</span>;
+
+<span class="cm">// El motor interno de bfs() y dfs() NO se modifica en absoluto:</span>
+<span class="fn">bfs</span>(&amp;red_lima, origen);           <span class="cm">// Recalcula ruta mínima esquivando cierres</span>
+<span class="fn">connected_components</span>(&amp;red_lima);  <span class="cm">// Audita islas incomunicadas y anillos</span></pre>
+              </div>
+
+              <div class="t-box t-box-left-green" style="padding:8px 11px;">
+                <p class="t-text" style="font-size:0.74rem;">
+                  <strong>Valor de ingeniería:</strong> El diseño modular de Skiena permite inyectar reglas reales del negocio (cierres dinámicos) en <code>valid_edge()</code> manteniendo intactos <code>bfs()</code> y <code>dfs()</code>.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 16: BLOQUE 6 — MINI-APP RED DE TRANSPORTE DE LIMA (MANUEL)
+           ========================================================= -->
+      <section class="slide" data-block="6 · Aplicación Real (Mini-App)" data-speaker="Cuello Inche, Manuel Benito">
+        <header class="s-header" style="margin-bottom:5px;">
+          <div class="s-kicker"><span class="s-kicker-num">06</span> APLICACIÓN REAL · MINI-APP INTERACTIVA EN VIVO</div>
+          <h2 class="s-title" style="font-size:clamp(1.06rem,1.6vw,1.38rem);">Simulador de Red de Transporte de Lima: Rutas BFS y Resiliencia DFS</h2>
+        </header>
+
+        <div class="s-body" style="gap:7px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:5px;">
+            <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+              <button class="ui-btn active" id="limaBtnBfs" type="button">Modo BFS · Ruta Mínima</button>
+              <button class="ui-btn" id="limaBtnDfs" type="button">Modo DFS · Islas y Anillos</button>
+              <label style="font-family:monospace;font-size:0.65rem;font-weight:700;color:var(--ink-muted);margin-left:3px;">Origen:</label>
+              <select class="ui-select" id="limaOriginSel"></select>
+              <label style="font-family:monospace;font-size:0.65rem;font-weight:700;color:var(--ink-muted);">Destino:</label>
+              <select class="ui-select" id="limaDestSel"></select>
+            </div>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              <button class="ui-btn" id="limaScenNormal" type="button">Red Normal</button>
+              <button class="ui-btn" id="limaScenCentral" type="button">Corte en Est. Central</button>
+              <button class="ui-btn" id="limaScenDoble" type="button">Corte Central + Javier Prado</button>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1.36fr 1fr;gap:10px;flex:1;min-height:0;">
+            <div class="t-box t-box-dark" style="padding:5px;display:flex;flex-direction:column;min-height:0;">
+              <div style="flex:1;min-height:0;position:relative;">
+                <svg id="limaSvg" viewBox="0 0 560 295" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block;"></svg>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding:3px 6px;font-size:0.61rem;font-family:'JetBrains Mono',monospace;flex-wrap:wrap;gap:4px;">
+                <span><strong style="color:var(--blue);">━</strong> Metropolitano</span>
+                <span><strong style="color:var(--green);">━</strong> Línea 1</span>
+                <span><strong style="color:var(--amber);">┈</strong> Corredores / Transb.</span>
+                <span><strong style="color:var(--crimson);">✕</strong> Cerrada (valid_edge=F)</span>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;justify-content:space-between;gap:7px;min-height:0;">
+              <div class="cols-4" style="gap:6px;">
+                <div class="big-kpi kpi-green"><div class="big-kpi-num" id="limaKpiPrimary" style="font-size:1.08rem;">4</div><div class="big-kpi-lbl" id="limaKpiPrimaryLbl">Paradas BFS</div></div>
+                <div class="big-kpi"><div class="big-kpi-num" id="limaKpiClosed" style="font-size:1.08rem;">0</div><div class="big-kpi-lbl">Cerradas</div></div>
+                <div class="big-kpi kpi-purple"><div class="big-kpi-num" id="limaKpiIslands" style="font-size:1.08rem;">1</div><div class="big-kpi-lbl">Islas DFS</div></div>
+                <div class="big-kpi kpi-amber"><div class="big-kpi-num" id="limaKpiRings" style="font-size:1.08rem;">3</div><div class="big-kpi-lbl">Anillos/Ciclos</div></div>
+              </div>
+
+              <div class="t-box t-box-left-green" id="limaResultBox" style="flex:1;overflow-y:auto;gap:5px;padding:8px 10px;"></div>
+
+              <div class="t-box" style="padding:6px 9px;background:#f9fafb;">
+                <p class="t-text" style="font-size:0.69rem;color:var(--ink-soft);">
+                  <strong>Prueba en vivo:</strong> Haz clic directamente sobre cualquier estación en el mapa SVG para cerrarla o reabrirla (activa <code>bloqueado[y]</code>).
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 17: BLOQUE 6 — INTEGRACIÓN C++ Y ESCENARIOS (MANUEL)
+           ========================================================= -->
+      <section class="slide" data-block="6 · Aplicación Real: Integración C++" data-speaker="Cuello Inche, Manuel Benito">
+        <header class="s-header" style="display:flex;justify-content:space-between;align-items:flex-end;">
+          <div>
+            <div class="s-kicker"><span class="s-kicker-num">06</span> APLICACIÓN REAL · INTEGRACIÓN C++ Y ESCENARIOS OPERATIVOS</div>
+            <h2 class="s-title">Integración de <code>bloqueado[]</code> en C++ y contraste de escenarios</h2>
+          </div>
+          <button class="ui-btn" id="btnCopyLima" type="button">Copiar transporte_lima.cpp</button>
+        </header>
+        <div class="s-body" style="gap:9px;">
+          <div class="cols-2" style="flex:1;min-height:0;">
+            <div class="cpp-box" id="preLimaCpp">
+<pre><span class="ty">bool</span> bloqueado[MAXV + <span class="nu">1</span>];
+<span class="ty">bool</span> <span class="fn">valid_edge</span>(<span class="ty">int</span> y) { <span class="kw">return</span> !bloqueado[y]; } <span class="cm">// Gancho de Skiena</span>
+
+<span class="ty">void</span> <span class="fn">bfs_lima</span>(<span class="ty">Graph</span>* g, <span class="ty">int</span> origen) {
+    <span class="kw">if</span> (bloqueado[origen]) <span class="kw">return</span>;
+    <span class="ty">queue</span>&lt;<span class="ty">int</span>&gt; q; q.<span class="fn">push</span>(origen); discovered[origen] = <span class="kw">true</span>;
+    <span class="kw">while</span> (!q.<span class="fn">empty</span>()) {
+        <span class="ty">int</span> v = q.<span class="fn">front</span>(); q.<span class="fn">pop</span>(); processed[v] = <span class="kw">true</span>;
+        <span class="kw">for</span> (<span class="ty">int</span> i = <span class="nu">0</span>; i &lt; g-&gt;degree[v]; i++) {
+            <span class="ty">int</span> y = g-&gt;edges[v][i];
+            <span class="kw">if</span> (<span class="fn">valid_edge</span>(y) &amp;&amp; !discovered[y]) {
+                q.<span class="fn">push</span>(y); discovered[y] = <span class="kw">true</span>; parent[y] = v;
+            }
+        }
+    }
+}
+
+<span class="ty">void</span> <span class="fn">dfs_auditoria</span>(<span class="ty">Graph</span>* g, <span class="ty">int</span> v) {
+    discovered[v] = <span class="kw">true</span>;
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="nu">0</span>; i &lt; g-&gt;degree[v]; i++) {
+        <span class="ty">int</span> y = g-&gt;edges[v][i];
+        <span class="kw">if</span> (!<span class="fn">valid_edge</span>(y)) <span class="kw">continue</span>;
+        <span class="kw">if</span> (!discovered[y]) { parent[y] = v; <span class="fn">dfs_auditoria</span>(g, y); }
+        <span class="kw">else if</span> (!processed[y] &amp;&amp; parent[v] != y) anillos++;
+    }
+    processed[v] = <span class="kw">true</span>;
+}
+
+<span class="ty">void</span> <span class="fn">connected_components_lima</span>(<span class="ty">Graph</span>* g) {
+    <span class="ty">int</span> islas = <span class="nu">0</span>; anillos = <span class="nu">0</span>;
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="nu">1</span>; i &lt;= g-&gt;nvertices; i++)
+        <span class="kw">if</span> (!bloqueado[i] &amp;&amp; !discovered[i]) { islas++; <span class="fn">dfs_auditoria</span>(g, i); }
+}</pre>
+            </div>
+
+            <div style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
+              <table class="clean-table">
+                <thead>
+                  <tr>
+                    <th>ESCENARIO (UNI → LA CULTURA)</th>
+                    <th>RESPUESTA BFS</th>
+                    <th>AUDITORÍA DFS</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="hl-green">
+                    <td><strong>1. Red Normal</strong><br /><span style="font-weight:400;font-size:0.65rem;">0 estaciones cerradas</span></td>
+                    <td><strong>4 tramos:</strong><br />UNI → Caquetá → Est. Central → Javier Prado → La Cultura</td>
+                    <td><strong>1 isla</strong> (100% conexa)<br /><strong>3 anillos</strong> de respaldo</td>
+                  </tr>
+                  <tr>
+                    <td><strong>2. Corte Est. Central</strong><br /><span style="font-weight:400;font-size:0.65rem;"><code>bloqueado[4] = true</code></span></td>
+                    <td><strong>4 tramos (desvío):</strong><br />UNI → Caquetá → Arequipa → Javier Prado → La Cultura</td>
+                    <td><strong>1 isla</strong> (sigue conexa)<br /><strong>1 anillo</strong> activo (Caquetá–Arequipa–J. Prado–La Marina)</td>
+                  </tr>
+                  <tr class="hl-row">
+                    <td><strong>3. Corte Central + J. Prado</strong><br /><span style="font-weight:400;font-size:0.65rem;"><code>bloqueado[4]=bloqueado[5]=true</code></span></td>
+                    <td><strong>Sin ruta (∞):</strong><br />Origen y destino quedan en islas distintas</td>
+                    <td><strong>3 islas aisladas:</strong><br />Norte/Oeste (5), Línea 1 (4) y Matellini (1) · <strong>0 anillos</strong></td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="t-box t-box-left-amber" style="padding:8px 11px;">
+                <div class="t-label" style="color:#92400e;">LECTURA DE INGENIERÍA SOBRE LA RED</div>
+                <p class="t-text" style="font-size:0.74rem;">
+                  <strong>Estación Central</strong> soporta un fallo único gracias a los anillos de los corredores Azul y Rojo; sin embargo, un corte simultáneo en <strong>Central + Javier Prado</strong> fractura la ciudad en <strong>3 islas incomunicadas</strong>.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 18: SÍNTESIS Y CONCLUSIONES
+           ========================================================= -->
+      <section class="slide" data-block="Síntesis y Conclusiones" data-speaker="Grupo 2 (6 Integrantes)">
+        <header class="s-header">
+          <div class="s-kicker"><span class="s-kicker-num">07</span> SÍNTESIS Y CONCLUSIONES FINALES</div>
+          <h2 class="s-title">Conclusiones del estudio teórico, experimental y aplicado</h2>
+        </header>
+        <div class="s-body" style="gap:14px;">
+          <div class="cols-3" style="flex:1;">
+            <div class="t-box t-box-crimson">
+              <div class="t-label">1 · MISMO COSTO ASINTÓTICO O(V + E)</div>
+              <div class="t-heading">Ni BFS ni DFS es más rápido en orden</div>
+              <p class="t-text">
+                Tanto BFS como DFS operan en tiempo <strong>O(V + E)</strong> y memoria <strong>O(V)</strong> sobre listas de adyacencia (validado hasta 5,000 vértices en microsegundos). La elección depende estrictamente del problema a resolver.
+              </p>
+            </div>
+
+            <div class="t-box t-box-left-green">
+              <div class="t-label" style="color:var(--green);">2 · BFS = DISTANCIA MÍNIMA POR CAPAS</div>
+              <div class="t-heading">Óptimo en grafos sin pesos</div>
+              <p class="t-text">
+                La disciplina <strong>FIFO</strong> de la cola garantiza explorar todos los nodos a distancia <code>d</code> antes de <code>d + 1</code>, asegurando el menor número de paradas y transbordos mediante <code>parent[]</code> y <code>find_path()</code>.
+              </p>
+            </div>
+
+            <div class="t-box t-box-left-blue">
+              <div class="t-label" style="color:var(--blue);">3 · DFS = ESTRUCTURA, CICLOS Y RESILIENCIA</div>
+              <div class="t-heading">Auditoría profunda con Pila LIFO</div>
+              <p class="t-text">
+                La pila recursiva distingue arcos del árbol frente a <strong>arcos hacia atrás</strong> (anillos de desvío) y, junto con <code>connected_components()</code>, identifica de inmediato qué islas quedan incomunicadas ante fallos reales.
+              </p>
+            </div>
+          </div>
+
+          <div class="t-box t-box-dark" style="flex-direction:row;justify-content:space-between;align-items:center;padding:12px 18px;">
+            <div style="font-size:0.78rem;line-height:1.4;">
+              <strong>Idea Rectora de Skiena:</strong> Desacoplar la navegación de la lógica del dominio mediante <code>valid_edge()</code>, <code>process_vertex()</code> y <code>process_edge()</code> permite reutilizar el mismo motor algorítmico para resolver rutas óptimas y contingencias reales sin reescribir código.
+            </div>
+            <span class="badge-box green" style="white-space:nowrap;margin-left:14px;">O(V + E) · Caso Real</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LÁMINA 19: CIERRE (¡GRACIAS!)
+           ========================================================= -->
+      <section class="slide" data-block="Cierre" data-speaker="Grupo 2 (6 Integrantes)">
+        <div class="s-body" style="justify-content:center;align-items:center;text-align:center;gap:clamp(14px, 2vw, 24px);">
+          <div class="s-kicker" style="font-size:clamp(0.75rem,1vw,0.95rem);letter-spacing:0.14em;">
+            UNIVERSIDAD NACIONAL DE INGENIERÍA · FIIS · CICLO 2026-2
+          </div>
+          <h1 style="font-size:clamp(4.5rem,11vw,8.8rem);font-weight:900;letter-spacing:-0.04em;color:var(--crimson);line-height:0.95;margin:0;">
+            ¡GRACIAS!
+          </h1>
+          <div style="font-size:clamp(1.25rem,2.1vw,1.95rem);font-weight:700;color:var(--ink);">
+            ¿Preguntas o comentarios?
+          </div>
+          <div class="t-box" style="margin-top:clamp(8px,1.2vw,16px);padding:clamp(14px,1.8vw,22px) clamp(24px,3vw,44px);max-width:760px;width:100%;align-items:center;text-align:center;background:rgba(255,255,255,0.95);border-radius:14px;">
+            <div class="t-label" style="margin-bottom:6px;">GRUPO 2 · ALGORITMIA Y ESTRUCTURA DE DATOS AVANZADOS (SW305)</div>
+            <div style="font-size:clamp(0.78rem,1vw,0.88rem);color:var(--ink-soft);line-height:1.65;font-weight:600;">
+              Jean Paul Beltran · Jeferson Yataco · Percy Mendoza<br />
+              John Tucto · Luis Medrano · Manuel Cuello
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           BARRA INFERIOR INSTITUCIONAL DE 4 COLUMNAS
+           ========================================================= -->
+      <footer class="s-footer">
+        <div class="f-cell">
+          <span class="f-label">CURSO · TEMA</span>
+          <span class="f-val-full">Algoritmia y Estructuras Avanzadas (SW305) · BFS y DFS</span>
+        </div>
+        <div class="f-cell">
+          <span class="f-label">BLOQUE</span>
+          <span class="f-val" id="footerBlock">Portada</span>
+        </div>
+        <div class="f-cell">
+          <span class="f-label">EXPONE</span>
+          <span class="f-val crimson" id="footerSpeaker">Grupo 2 (6 Integrantes)</span>
+        </div>
+        <div class="f-cell">
+          <span class="f-label">LÁMINA</span>
+          <div class="f-nav-row">
+            <span class="f-val" id="footerSlideNum">01 / 19</span>
+            <div class="f-nav-btns">
+              <button class="f-nav-btn" id="btnPrevSlide" type="button" title="Lámina anterior (←)">◄</button>
+              <button class="f-nav-btn" id="btnNextSlide" type="button" title="Lámina siguiente (→)">►</button>
+            </div>
+          </div>
+        </div>
+      </footer>
+
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // =======================================================================
+      // 1. DECLARACIÓN TEMPRANA DE TEMPORIZADORES Y NAVEGACIÓN DE LÁMINAS
+      // =======================================================================
+      let bfsTimer = null;
+      let dfsTimer = null;
+      let currentSlide = 0;
+
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const footerBlock = document.getElementById('footerBlock');
+      const footerSpeaker = document.getElementById('footerSpeaker');
+      const footerSlideNum = document.getElementById('footerSlideNum');
+      const btnPrevSlide = document.getElementById('btnPrevSlide');
+      const btnNextSlide = document.getElementById('btnNextSlide');
+
+      function stopAllTimers() {
+        if (bfsTimer !== null) {
+          clearInterval(bfsTimer);
+          bfsTimer = null;
+          const b = document.getElementById('bfsBtnAuto');
+          if (b) b.textContent = 'Auto ►►';
+        }
+        if (dfsTimer !== null) {
+          clearInterval(dfsTimer);
+          dfsTimer = null;
+          const b = document.getElementById('dfsBtnAuto');
+          if (b) b.textContent = 'Auto ►►';
+        }
+      }
+
+      function showSlide(idx) {
+        if (idx < 0 || idx >= slides.length) return;
+        stopAllTimers();
+        slides[currentSlide].classList.remove('active');
+        currentSlide = idx;
+        const active = slides[currentSlide];
+        active.classList.add('active');
+
+        const numStr = String(currentSlide + 1).padStart(2, '0');
+        const totStr = String(slides.length).padStart(2, '0');
+        footerSlideNum.textContent = `${numStr} / ${totStr}`;
+        footerBlock.textContent = active.dataset.block || 'Exposición';
+        footerSpeaker.textContent = active.dataset.speaker || 'Grupo 2';
+
+        btnPrevSlide.disabled = currentSlide === 0;
+        btnNextSlide.disabled = currentSlide === slides.length - 1;
+      }
+
+      btnPrevSlide.addEventListener('click', () => showSlide(currentSlide - 1));
+      btnNextSlide.addEventListener('click', () => showSlide(currentSlide + 1));
+
+      document.addEventListener('keydown', (e) => {
+        const tag = document.activeElement ? document.activeElement.tagName : '';
+        if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+          e.preventDefault();
+          showSlide(currentSlide + 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          showSlide(currentSlide - 1);
+        }
+      });
+
+      // Copiado de código C++ seguro para entornos autocontenidos
+      function setupCopy(btnId, preId) {
+        const btn = document.getElementById(btnId);
+        const pre = document.getElementById(preId);
+        if (!btn || !pre) return;
+        btn.addEventListener('click', () => {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = pre.innerText;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            const old = btn.textContent;
+            btn.textContent = '✓ ¡Copiado!';
+            setTimeout(() => { btn.textContent = old; }, 1400);
+          } catch (err) {
+            btn.textContent = 'No disponible';
+          }
+        });
+      }
+      setupCopy('btnCopyBfs', 'preBfsCpp');
+      setupCopy('btnCopyDfs', 'preDfsCpp');
+      setupCopy('btnCopyLima', 'preLimaCpp');
+
+      // Helpers comunes
+      function buildAdj(n, edgePairs) {
+        const adj = Array.from({ length: n + 1 }, () => []);
+        edgePairs.forEach(([u, v]) => {
+          adj[u].push(v);
+          adj[v].push(u);
+        });
+        return adj;
+      }
+
+      function computePathSet(target, disc, parent) {
+        const nodes = new Set();
+        const edgeKeys = new Set();
+        const seq = [];
+        if (!target || !disc[target]) return { nodes, edgeKeys, seq };
+        let cur = target;
+        let guard = 0;
+        while (cur !== -1 && guard < 100) {
+          guard++;
+          nodes.add(cur);
+          seq.unshift(cur);
+          if (parent[cur] !== -1) {
+            const a = Math.min(cur, parent[cur]);
+            const b = Math.max(cur, parent[cur]);
+            edgeKeys.add(`${a}-${b}`);
+          }
+          cur = parent[cur];
+        }
+        return { nodes, edgeKeys, seq };
+      }
+
+      function renderReporter(tableEl, n, disc, proc, parent, dist, changedIdx) {
+        let html = '<thead><tr><th>Vértice</th>';
+        for (let i = 1; i <= n; i++) html += `<th>${i}</th>`;
+        html += '</tr></thead><tbody>';
+
+        html += '<tr><td class="rep-lbl">disc[]</td>';
+        for (let i = 1; i <= n; i++) {
+          const cls = (i === changedIdx ? 'rep-hi ' : '') + (disc[i] ? 'rep-t' : 'rep-f');
+          html += `<td class="${cls}">${disc[i] ? 'T' : 'F'}</td>`;
+        }
+        html += '</tr>';
+
+        html += '<tr><td class="rep-lbl">proc[]</td>';
+        for (let i = 1; i <= n; i++) {
+          const cls = (i === changedIdx ? 'rep-hi ' : '') + (proc[i] ? 'rep-proc' : 'rep-f');
+          html += `<td class="${cls}">${proc[i] ? 'T' : 'F'}</td>`;
+        }
+        html += '</tr>';
+
+        html += '<tr><td class="rep-lbl">parent[]</td>';
+        for (let i = 1; i <= n; i++) {
+          let cls = '';
+          if (i === changedIdx) cls = 'rep-hi';
+          else if (parent[i] === -1 && disc[i]) cls = 'rep-root';
+          html += `<td class="${cls}">${parent[i]}</td>`;
+        }
+        html += '</tr>';
+
+        if (dist) {
+          html += '<tr><td class="rep-lbl">nivel[]</td>';
+          for (let i = 1; i <= n; i++) {
+            const cls = (i === changedIdx ? 'rep-hi ' : '') + (dist[i] >= 0 ? '' : 'rep-f');
+            html += `<td class="${cls}">${dist[i] >= 0 ? dist[i] : '—'}</td>`;
+          }
+          html += '</tr>';
+        }
+        html += '</tbody>';
+        tableEl.innerHTML = html;
+      }
+
+      // =======================================================================
+      // 2. SIMULADOR INTERACTIVO BFS (LÁMINA 07)
+      // =======================================================================
+      const BFS_GRAPH = {
+        n: 10,
+        edges: [[1,2],[1,3],[1,4],[2,3],[2,5],[3,6],[4,7],[5,6],[5,8],[7,10],[8,9],[9,10]],
+        pos: {
+          1: { x: 270, y: 36 },
+          2: { x: 130, y: 98 }, 3: { x: 270, y: 98 }, 4: { x: 425, y: 98 },
+          5: { x: 130, y: 168 }, 6: { x: 270, y: 168 }, 7: { x: 425, y: 168 },
+          8: { x: 165, y: 236 }, 10: { x: 425, y: 236 },
+          9: { x: 295, y: 280 }
+        }
+      };
+
+      let bfsSteps = [];
+      let bfsIdx = 0;
+      let bfsTreeOnly = false;
+      let bfsTarget = null;
+
+      function buildBfsSteps() {
+        const n = BFS_GRAPH.n;
+        const adj = buildAdj(n, BFS_GRAPH.edges);
+        const disc = new Array(n + 1).fill(false);
+        const proc = new Array(n + 1).fill(false);
+        const parent = new Array(n + 1).fill(-1);
+        const dist = new Array(n + 1).fill(-1);
+        const q = [];
+        let edgeCount = 0;
+        bfsSteps = [];
+
+        function snap(activeV, activeEdge, edgeKind, changed, msg) {
+          bfsSteps.push({
+            disc: disc.slice(),
+            proc: proc.slice(),
+            parent: parent.slice(),
+            dist: dist.slice(),
+            queue: q.slice(),
+            activeV,
+            activeEdge,
+            edgeKind,
+            changed,
+            edgeCount,
+            curLvl: activeV ? dist[activeV] : 0,
+            msg
+          });
+        }
+
+        q.push(1);
+        disc[1] = true;
+        dist[1] = 0;
+        snap(null, null, null, 1, '<strong>Inicio:</strong> <code>q.push(1)</code>, <code>discovered[1] = true</code>, <code>nivel[1] = 0</code>.');
+
+        while (q.length > 0) {
+          const v = q.shift();
+          proc[v] = true;
+          snap(v, null, null, v, `<strong>Desencola v = ${v} (Nivel ${dist[v]}):</strong> <code>q.front()</code> / <code>q.pop()</code>, marca <code>processed[${v}] = true</code>.`);
+
+          for (const y of adj[v]) {
+            if (!disc[y]) {
+              q.push(y);
+              disc[y] = true;
+              parent[y] = v;
+              dist[y] = dist[v] + 1;
+              edgeCount++;
+              snap(v, [v, y], 'tree', y, `<strong>Descubre y = ${y}:</strong> lo encola, asigna <code>parent[${y}] = ${v}</code> (Nivel ${dist[y]}) y llama <code>process_edge(${v}, ${y})</code>.`);
+            } else if (!proc[y]) {
+              edgeCount++;
+              snap(v, [v, y], 'cross', null, `<strong>Vecino ${y} ya descubierto:</strong> no se reencola ni cambia <code>parent[${y}]=${parent[y]}</code>; ejecuta <code>process_edge(${v}, ${y})</code>.`);
+            } else {
+              snap(v, [v, y], 'skip', null, `<strong>Vecino ${y} ya procesado:</strong> arco <code>(${v}, ${y})</code> ignorado para no repetirlo.`);
+            }
+          }
+        }
+        snap(null, null, null, null, '<strong>Recorrido completo:</strong> cola vacía. <code>parent[]</code> guarda el árbol de caminos mínimos desde <code>1</code>.');
+      }
+
+      function renderBfs() {
+        const s = bfsSteps[bfsIdx];
+        const svg = document.getElementById('bfsSvg');
+        while (svg.firstChild) svg.removeChild(svg.firstChild);
+        const NS = 'http://www.w3.org/2000/svg';
+
+        const lvlBands = [
+          { y: 20, h: 34, txt: 'N0', col: '#eff6ff', tc: '#1d4ed8' },
+          { y: 76, h: 44, txt: 'N1', col: '#ecfdf5', tc: '#047857' },
+          { y: 146, h: 44, txt: 'N2', col: '#fef3c7', tc: '#b45309' },
+          { y: 214, h: 44, txt: 'N3', col: '#f5f3ff', tc: '#6d28d9' },
+          { y: 262, h: 38, txt: 'N4', col: '#fdf2f2', tc: '#8b1e24' }
+        ];
+        lvlBands.forEach((b) => {
+          const r = document.createElementNS(NS, 'rect');
+          r.setAttribute('x', 8); r.setAttribute('y', b.y);
+          r.setAttribute('width', 524); r.setAttribute('height', b.h);
+          r.setAttribute('fill', b.col); r.setAttribute('opacity', '0.58');
+          svg.appendChild(r);
+          const t = document.createElementNS(NS, 'text');
+          t.setAttribute('x', 18); t.setAttribute('y', b.y + b.h / 2 + 4);
+          t.setAttribute('font-family', 'JetBrains Mono, monospace');
+          t.setAttribute('font-size', '10'); t.setAttribute('font-weight', '800');
+          t.setAttribute('fill', b.tc); t.textContent = b.txt;
+          svg.appendChild(t);
+        });
+
+        const pathInfo = computePathSet(bfsTarget, s.disc, s.parent);
+
+        BFS_GRAPH.edges.forEach(([u, v]) => {
+          const a = Math.min(u, v), b = Math.max(u, v);
+          const key = `${a}-${b}`;
+          const isTreeEdge = (s.parent[u] === v || s.parent[v] === u);
+          const isActive = s.activeEdge && ((s.activeEdge[0] === u && s.activeEdge[1] === v) || (s.activeEdge[0] === v && s.activeEdge[1] === u));
+          const inPath = pathInfo.edgeKeys.has(key);
+
+          if (bfsTreeOnly && !isTreeEdge && !(isActive && s.edgeKind === 'tree')) return;
+
+          const p1 = BFS_GRAPH.pos[u], p2 = BFS_GRAPH.pos[v];
+          const ln = document.createElementNS(NS, 'line');
+          ln.setAttribute('x1', p1.x); ln.setAttribute('y1', p1.y);
+          ln.setAttribute('x2', p2.x); ln.setAttribute('y2', p2.y);
+
+          let stroke = '#d1d5db', sw = '1.8', dash = '';
+          if (inPath) { stroke = '#047857'; sw = '4.2'; }
+          else if (isActive) {
+            if (s.edgeKind === 'tree') { stroke = '#2563eb'; sw = '3.5'; }
+            else if (s.edgeKind === 'cross') { stroke = '#d97706'; sw = '3'; dash = '5,4'; }
+            else { stroke = '#9ca3af'; sw = '2.5'; dash = '3,3'; }
+          } else if (isTreeEdge) {
+            stroke = '#059669'; sw = '2.8';
+          }
+
+          ln.setAttribute('stroke', stroke);
+          ln.setAttribute('stroke-width', sw);
+          if (dash) ln.setAttribute('stroke-dasharray', dash);
+          svg.appendChild(ln);
+        });
+
+        for (let i = 1; i <= BFS_GRAPH.n; i++) {
+          if (bfsTreeOnly && !s.disc[i]) continue;
+          const p = BFS_GRAPH.pos[i];
+          const isCur = (s.activeV === i);
+          const inPath = pathInfo.nodes.has(i);
+
+          let fill = '#ffffff', stroke = '#9ca3af', txt = '#6b7280', dash = s.disc[i] ? '' : '3,3';
+          if (inPath) { fill = '#a7f3d0'; stroke = '#047857'; txt = '#064e3b'; }
+          else if (isCur) { fill = '#fef3c7'; stroke = '#d97706'; txt = '#92400e'; }
+          else if (s.proc[i]) { fill = '#ede9fe'; stroke = '#6d28d9'; txt = '#4c1d95'; }
+          else if (s.disc[i]) { fill = '#dbeafe'; stroke = '#2563eb'; txt = '#1e3a8a'; }
+
+          const gNode = document.createElementNS(NS, 'g');
+          gNode.style.cursor = s.disc[i] ? 'pointer' : 'default';
+          gNode.addEventListener('click', () => {
+            if (!s.disc[i]) return;
+            bfsTarget = (bfsTarget === i) ? null : i;
+            renderBfs();
+          });
+
+          const c = document.createElementNS(NS, 'circle');
+          c.setAttribute('cx', p.x); c.setAttribute('cy', p.y); c.setAttribute('r', isCur ? 17 : 15);
+          c.setAttribute('fill', fill); c.setAttribute('stroke', stroke);
+          c.setAttribute('stroke-width', isCur || inPath ? '3' : '2');
+          if (dash) c.setAttribute('stroke-dasharray', dash);
+          gNode.appendChild(c);
+
+          const tx = document.createElementNS(NS, 'text');
+          tx.setAttribute('x', p.x); tx.setAttribute('y', p.y + 4);
+          tx.setAttribute('text-anchor', 'middle');
+          tx.setAttribute('font-family', 'JetBrains Mono, monospace');
+          tx.setAttribute('font-size', '12'); tx.setAttribute('font-weight', '800');
+          tx.setAttribute('fill', txt); tx.textContent = String(i);
+          gNode.appendChild(tx);
+
+          if (s.disc[i]) {
+            const dt = document.createElementNS(NS, 'text');
+            dt.setAttribute('x', p.x + 17); dt.setAttribute('y', p.y + 15);
+            dt.setAttribute('font-family', 'JetBrains Mono, monospace');
+            dt.setAttribute('font-size', '9'); dt.setAttribute('font-weight', '800');
+            dt.setAttribute('fill', '#047857');
+            dt.setAttribute('style', 'paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;');
+            dt.textContent = `d=${s.dist[i]}`;
+            gNode.appendChild(dt);
+          }
+          svg.appendChild(gNode);
+        }
+
+        document.getElementById('bfsKpiDisc').textContent = String(s.disc.filter(Boolean).length);
+        document.getElementById('bfsKpiProc').textContent = String(s.proc.filter(Boolean).length);
+        document.getElementById('bfsKpiEdges').textContent = String(s.edgeCount);
+        document.getElementById('bfsKpiLvl').textContent = String(s.curLvl);
+
+        const qRow = document.getElementById('bfsQueueRow');
+        qRow.innerHTML = '';
+        if (s.queue.length === 0) {
+          qRow.innerHTML = '<span style="font-family:monospace;font-size:0.7rem;color:#9ca3af;">[ Cola vacía ]</span>';
+        } else {
+          s.queue.forEach((v, k) => {
+            const pill = document.createElement('span');
+            pill.className = 'stage-pill ' + (k === 0 ? 'p-cur' : '');
+            pill.textContent = String(v);
+            qRow.appendChild(pill);
+          });
+        }
+
+        const pathBadge = document.getElementById('bfsPathBadge');
+        if (bfsTarget && pathInfo.seq.length > 0) {
+          pathBadge.textContent = `Ruta 1→${bfsTarget}: ${pathInfo.seq.join('→')} (${pathInfo.seq.length - 1} arcos)`;
+          pathBadge.className = 'badge-box green';
+        } else {
+          pathBadge.textContent = 'Clic en nodo para ver ruta';
+          pathBadge.className = 'badge-box blue';
+        }
+
+        renderReporter(document.getElementById('bfsRepTable'), BFS_GRAPH.n, s.disc, s.proc, s.parent, s.dist, s.changed);
+        document.getElementById('bfsStepNote').innerHTML = `<div style="font-family:monospace;font-size:0.61rem;color:var(--ink-muted);">PASO ${bfsIdx + 1} / ${bfsSteps.length}</div><div>${s.msg}</div>`;
+      }
+
+      document.getElementById('bfsBtnViewFull').addEventListener('click', () => {
+        bfsTreeOnly = false;
+        document.getElementById('bfsBtnViewFull').classList.add('active');
+        document.getElementById('bfsBtnViewTree').classList.remove('active');
+        renderBfs();
+      });
+      document.getElementById('bfsBtnViewTree').addEventListener('click', () => {
+        bfsTreeOnly = true;
+        document.getElementById('bfsBtnViewTree').classList.add('active');
+        document.getElementById('bfsBtnViewFull').classList.remove('active');
+        renderBfs();
+      });
+      document.getElementById('bfsBtnPath10').addEventListener('click', () => {
+        stopAllTimers();
+        bfsIdx = bfsSteps.length - 1;
+        bfsTarget = (bfsTarget === 10) ? null : 10;
+        renderBfs();
+      });
+      document.getElementById('bfsBtnReset').addEventListener('click', () => { stopAllTimers(); bfsIdx = 0; bfsTarget = null; renderBfs(); });
+      document.getElementById('bfsBtnPrev').addEventListener('click', () => { stopAllTimers(); if (bfsIdx > 0) { bfsIdx--; renderBfs(); } });
+      document.getElementById('bfsBtnNext').addEventListener('click', () => { stopAllTimers(); if (bfsIdx < bfsSteps.length - 1) { bfsIdx++; renderBfs(); } });
+      document.getElementById('bfsBtnAuto').addEventListener('click', () => {
+        if (bfsTimer !== null) { stopAllTimers(); return; }
+        if (bfsIdx >= bfsSteps.length - 1) bfsIdx = 0;
+        const btn = document.getElementById('bfsBtnAuto');
+        btn.textContent = 'Pausar ❚❚';
+        bfsTimer = setInterval(() => {
+          if (bfsIdx < bfsSteps.length - 1) { bfsIdx++; renderBfs(); }
+          else stopAllTimers();
+        }, 520);
+      });
+
+      buildBfsSteps();
+      renderBfs();
+
+      // =======================================================================
+      // 3. SIMULADOR INTERACTIVO DFS (LÁMINA 12)
+      // =======================================================================
+      const DFS_SCENARIOS = {
+        islands: {
+          n: 10,
+          edges: [[1,2],[2,4],[4,5],[2,3],[3,6],[6,1],[7,8],[7,9]],
+          pos: {
+            1: { x: 75, y: 68 }, 2: { x: 185, y: 68 }, 4: { x: 290, y: 68 },
+            5: { x: 290, y: 182 }, 3: { x: 185, y: 182 }, 6: { x: 75, y: 182 },
+            7: { x: 435, y: 68 }, 8: { x: 382, y: 158 }, 9: { x: 488, y: 158 },
+            10: { x: 435, y: 255 }
+          },
+          zones: [
+            { x: 24, y: 18, w: 310, h: 210, lbl: 'ISLA 1 (ciclo + callejón)' },
+            { x: 350, y: 18, w: 175, h: 175, lbl: 'ISLA 2 (árbol)' },
+            { x: 350, y: 204, w: 175, h: 86, lbl: 'ISLA 3 (aislado)' }
+          ]
+        },
+        bfsgraph: {
+          n: BFS_GRAPH.n,
+          edges: BFS_GRAPH.edges,
+          pos: BFS_GRAPH.pos,
+          zones: []
+        }
+      };
+
+      let dfsScenario = 'islands';
+      let dfsTreeOnly = false;
+      let dfsSteps = [];
+      let dfsIdx = 0;
+      let dfsTarget = null;
+
+      function buildDfsSteps() {
+        const sc = DFS_SCENARIOS[dfsScenario];
+        const n = sc.n;
+        const adj = buildAdj(n, sc.edges);
+        const disc = new Array(n + 1).fill(false);
+        const proc = new Array(n + 1).fill(false);
+        const parent = new Array(n + 1).fill(-1);
+        const stack = [];
+        let islands = 0;
+        let cycles = 0;
+        let cycleEdges = [];
+        dfsSteps = [];
+
+        function snap(activeV, activeEdge, edgeKind, changed, msg) {
+          dfsSteps.push({
+            disc: disc.slice(),
+            proc: proc.slice(),
+            parent: parent.slice(),
+            stack: stack.slice(),
+            islands,
+            cycles,
+            cycleEdges: cycleEdges.slice(),
+            activeV,
+            activeEdge,
+            edgeKind,
+            changed,
+            msg
+          });
+        }
+
+        function traceCycle(y, x) {
+          const seq = [];
+          let cur = x;
+          let guard = 0;
+          while (cur !== -1 && guard < 100) {
+            guard++;
+            seq.unshift(cur);
+            if (cur === y) break;
+            cur = parent[cur];
+          }
+          return seq;
+        }
+
+        function walk(v) {
+          disc[v] = true;
+          stack.push(v);
+          snap(v, null, null, v, `<strong>Entra dfs(${v}):</strong> marca <code>discovered[${v}] = true</code> y apila <code>${v}</code>.`);
+
+          for (const y of adj[v]) {
+            if (!disc[y]) {
+              parent[y] = v;
+              snap(v, [v, y], 'tree', y, `<strong>Profundiza (${v} → ${y}):</strong> <code>parent[${y}] = ${v}</code>, llama recursivamente <code>dfs(${y})</code>.`);
+              walk(y);
+            } else if (!proc[y]) {
+              if (parent[v] !== y) {
+                cycles++;
+                cycleEdges.push(`${Math.min(v, y)}-${Math.max(v, y)}`);
+                const cyc = traceCycle(y, v);
+                snap(v, [v, y], 'cycle', null, `<strong>¡CICLO DETECTADO!</strong> Arco hacia atrás <code>(${v}, ${y})</code> pues <code>parent[${v}]=${parent[v]} ≠ ${y}</code>: <strong>${cyc.join(' → ')} → ${y}</strong>.`);
+              } else {
+                snap(v, [v, y], 'parent', null, `<strong>Arco al padre (${v} → ${y}):</strong> <code>parent[${v}] == ${y}</code>, no es ciclo.`);
+              }
+            } else {
+              snap(v, [v, y], 'skip', null, `<strong>Vecino ${y} ya procesado:</strong> arco <code>(${v}, ${y})</code> se ignora.`);
+            }
+          }
+
+          proc[v] = true;
+          stack.pop();
+          snap(parent[v] !== -1 ? parent[v] : null, null, null, v, `<strong>Backtrack desde ${v}:</strong> <code>processed[${v}] = true</code>, sale de la pila${parent[v] !== -1 ? ` y regresa a <code>${parent[v]}</code>` : ' (fin de isla)'}.`);
+        }
+
+        snap(null, null, null, null, '<strong>Inicio:</strong> <code>connected_components()</code> prepara arreglos en <code>false</code> / <code>-1</code>.');
+        for (let i = 1; i <= n; i++) {
+          if (!disc[i]) {
+            islands++;
+            snap(null, null, null, null, `<strong>Bucle externo (i = ${i}):</strong> <code>!discovered[${i}]</code> → inicia <strong>Isla #${islands}</strong> llamando a <code>dfs(${i})</code>.`);
+            walk(i);
+          }
+        }
+        snap(null, null, null, null, `<strong>Fin total:</strong> ${islands} isla(s) y ${cycles} ciclo(s) detectado(s). Cada <code>-1</code> en <code>parent[]</code> es raíz de una isla.`);
+      }
+
+      function renderDfs() {
+        const sc = DFS_SCENARIOS[dfsScenario];
+        const s = dfsSteps[dfsIdx];
+        const svg = document.getElementById('dfsSvg');
+        while (svg.firstChild) svg.removeChild(svg.firstChild);
+        const NS = 'http://www.w3.org/2000/svg';
+
+        sc.zones.forEach((z) => {
+          const r = document.createElementNS(NS, 'rect');
+          r.setAttribute('x', z.x); r.setAttribute('y', z.y);
+          r.setAttribute('width', z.w); r.setAttribute('height', z.h);
+          r.setAttribute('fill', '#f9fafb'); r.setAttribute('stroke', '#d1d5db');
+          r.setAttribute('stroke-dasharray', '4,3');
+          svg.appendChild(r);
+          const t = document.createElementNS(NS, 'text');
+          t.setAttribute('x', z.x + 8); t.setAttribute('y', z.y + 14);
+          t.setAttribute('font-family', 'JetBrains Mono, monospace');
+          t.setAttribute('font-size', '9.5'); t.setAttribute('font-weight', '800');
+          t.setAttribute('fill', '#6b7280'); t.textContent = z.lbl;
+          svg.appendChild(t);
+        });
+
+        const pathInfo = computePathSet(dfsTarget, s.disc, s.parent);
+
+        sc.edges.forEach(([u, v]) => {
+          const a = Math.min(u, v), b = Math.max(u, v);
+          const key = `${a}-${b}`;
+          const isTreeEdge = (s.parent[u] === v || s.parent[v] === u);
+          const isCycleEdge = s.cycleEdges.includes(key);
+          const isActive = s.activeEdge && ((s.activeEdge[0] === u && s.activeEdge[1] === v) || (s.activeEdge[0] === v && s.activeEdge[1] === u));
+          const inPath = pathInfo.edgeKeys.has(key);
+
+          if (dfsTreeOnly && !isTreeEdge && !isCycleEdge && !(isActive && s.edgeKind === 'tree')) return;
+
+          const p1 = sc.pos[u], p2 = sc.pos[v];
+          const ln = document.createElementNS(NS, 'line');
+          ln.setAttribute('x1', p1.x); ln.setAttribute('y1', p1.y);
+          ln.setAttribute('x2', p2.x); ln.setAttribute('y2', p2.y);
+
+          let stroke = '#d1d5db', sw = '1.8', dash = '';
+          if (inPath) { stroke = '#047857'; sw = '4.2'; }
+          else if (isActive && s.edgeKind === 'cycle') { stroke = '#8b1e24'; sw = '3.6'; dash = '5,4'; }
+          else if (isCycleEdge) { stroke = '#8b1e24'; sw = '2.8'; dash = '5,4'; }
+          else if (isActive && s.edgeKind === 'tree') { stroke = '#2563eb'; sw = '3.5'; }
+          else if (isActive) { stroke = '#d97706'; sw = '2.8'; dash = '3,3'; }
+          else if (isTreeEdge) { stroke = '#059669'; sw = '2.8'; }
+
+          ln.setAttribute('stroke', stroke);
+          ln.setAttribute('stroke-width', sw);
+          if (dash) ln.setAttribute('stroke-dasharray', dash);
+          svg.appendChild(ln);
+        });
+
+        for (let i = 1; i <= sc.n; i++) {
+          if (dfsTreeOnly && !s.disc[i]) continue;
+          const p = sc.pos[i];
+          const isCur = (s.activeV === i);
+          const inPath = pathInfo.nodes.has(i);
+
+          let fill = '#ffffff', stroke = '#9ca3af', txt = '#6b7280', dash = s.disc[i] ? '' : '3,3';
+          if (inPath) { fill = '#a7f3d0'; stroke = '#047857'; txt = '#064e3b'; }
+          else if (isCur) { fill = '#fef3c7'; stroke = '#d97706'; txt = '#92400e'; }
+          else if (s.proc[i]) { fill = '#ede9fe'; stroke = '#6d28d9'; txt = '#4c1d95'; }
+          else if (s.disc[i]) { fill = '#dbeafe'; stroke = '#2563eb'; txt = '#1e3a8a'; }
+
+          const gNode = document.createElementNS(NS, 'g');
+          gNode.style.cursor = s.disc[i] ? 'pointer' : 'default';
+          gNode.addEventListener('click', () => {
+            if (!s.disc[i]) return;
+            dfsTarget = (dfsTarget === i) ? null : i;
+            renderDfs();
+          });
+
+          const c = document.createElementNS(NS, 'circle');
+          c.setAttribute('cx', p.x); c.setAttribute('cy', p.y); c.setAttribute('r', isCur ? 17 : 15);
+          c.setAttribute('fill', fill); c.setAttribute('stroke', stroke);
+          c.setAttribute('stroke-width', isCur || inPath ? '3' : '2');
+          if (dash) c.setAttribute('stroke-dasharray', dash);
+          gNode.appendChild(c);
+
+          const tx = document.createElementNS(NS, 'text');
+          tx.setAttribute('x', p.x); tx.setAttribute('y', p.y + 4);
+          tx.setAttribute('text-anchor', 'middle');
+          tx.setAttribute('font-family', 'JetBrains Mono, monospace');
+          tx.setAttribute('font-size', '12'); tx.setAttribute('font-weight', '800');
+          tx.setAttribute('fill', txt); tx.textContent = String(i);
+          gNode.appendChild(tx);
+          svg.appendChild(gNode);
+        }
+
+        document.getElementById('dfsKpiDisc').textContent = String(s.disc.filter(Boolean).length);
+        document.getElementById('dfsKpiProc').textContent = String(s.proc.filter(Boolean).length);
+        document.getElementById('dfsKpiIslands').textContent = String(s.islands);
+        document.getElementById('dfsKpiCycles').textContent = String(s.cycles);
+
+        const stRow = document.getElementById('dfsStackRow');
+        stRow.innerHTML = '';
+        if (s.stack.length === 0) {
+          stRow.innerHTML = '<span style="font-family:monospace;font-size:0.7rem;color:#9ca3af;">[ Pila de llamadas vacía ]</span>';
+        } else {
+          s.stack.forEach((v, k) => {
+            if (k > 0) {
+              const arr = document.createElement('span');
+              arr.textContent = '→';
+              arr.style.fontSize = '0.72rem';
+              stRow.appendChild(arr);
+            }
+            const pill = document.createElement('span');
+            pill.className = 'stage-pill ' + (k === s.stack.length - 1 ? 'p-cur' : '');
+            pill.textContent = String(v);
+            stRow.appendChild(pill);
+          });
+        }
+
+        const dfsBadge = document.getElementById('dfsPathBadge');
+        if (dfsTarget && pathInfo.seq.length > 0) {
+          dfsBadge.textContent = `Ruta bosque: ${pathInfo.seq.join('→')}`;
+          dfsBadge.className = 'badge-box green';
+        } else {
+          dfsBadge.textContent = 'Clic en nodo para ver ruta';
+          dfsBadge.className = 'badge-box crimson';
+        }
+
+        renderReporter(document.getElementById('dfsRepTable'), sc.n, s.disc, s.proc, s.parent, null, s.changed);
+        document.getElementById('dfsStepNote').innerHTML = `<div style="font-family:monospace;font-size:0.61rem;color:var(--ink-muted);">PASO ${dfsIdx + 1} / ${dfsSteps.length}</div><div>${s.msg}</div>`;
+      }
+
+      document.getElementById('dfsBtnScenIslands').addEventListener('click', () => {
+        stopAllTimers(); dfsScenario = 'islands'; dfsIdx = 0; dfsTarget = null;
+        document.getElementById('dfsBtnScenIslands').classList.add('active');
+        document.getElementById('dfsBtnScenBfs').classList.remove('active');
+        buildDfsSteps(); renderDfs();
+      });
+      document.getElementById('dfsBtnScenBfs').addEventListener('click', () => {
+        stopAllTimers(); dfsScenario = 'bfsgraph'; dfsIdx = 0; dfsTarget = null;
+        document.getElementById('dfsBtnScenBfs').classList.add('active');
+        document.getElementById('dfsBtnScenIslands').classList.remove('active');
+        buildDfsSteps(); renderDfs();
+      });
+      document.getElementById('dfsBtnViewMode').addEventListener('click', () => {
+        dfsTreeOnly = !dfsTreeOnly;
+        const b = document.getElementById('dfsBtnViewMode');
+        b.textContent = dfsTreeOnly ? 'Vista: Solo Bosque' : 'Vista: Grafo Completo';
+        b.classList.toggle('active', dfsTreeOnly);
+        renderDfs();
+      });
+      document.getElementById('dfsBtnReset').addEventListener('click', () => { stopAllTimers(); dfsIdx = 0; dfsTarget = null; renderDfs(); });
+      document.getElementById('dfsBtnPrev').addEventListener('click', () => { stopAllTimers(); if (dfsIdx > 0) { dfsIdx--; renderDfs(); } });
+      document.getElementById('dfsBtnNext').addEventListener('click', () => { stopAllTimers(); if (dfsIdx < dfsSteps.length - 1) { dfsIdx++; renderDfs(); } });
+      document.getElementById('dfsBtnAuto').addEventListener('click', () => {
+        if (dfsTimer !== null) { stopAllTimers(); return; }
+        if (dfsIdx >= dfsSteps.length - 1) dfsIdx = 0;
+        const btn = document.getElementById('dfsBtnAuto');
+        btn.textContent = 'Pausar ❚❚';
+        dfsTimer = setInterval(() => {
+          if (dfsIdx < dfsSteps.length - 1) { dfsIdx++; renderDfs(); }
+          else stopAllTimers();
+        }, 520);
+      });
+
+      buildDfsSteps();
+      renderDfs();
+
+      // =======================================================================
+      // 4. GRÁFICA COMPARATIVA INTERACTIVA BFS VS DFS (LÁMINA 14)
+      // =======================================================================
+      const BENCH_DATA = [
+        { v: 250,  ops: 1750,  bfs: 6.9,  dfs: 4.7 },
+        { v: 500,  ops: 3500,  bfs: 11.2, dfs: 6.6 },
+        { v: 1000, ops: 7000,  bfs: 11.5, dfs: 13.1 },
+        { v: 1500, ops: 10500, bfs: 17.2, dfs: 19.7 },
+        { v: 2000, ops: 14000, bfs: 24.3, dfs: 26.9 },
+        { v: 3000, ops: 21000, bfs: 51.9, dfs: 41.5 },
+        { v: 4000, ops: 28000, bfs: 49.2, dfs: 57.2 },
+        { v: 5000, ops: 35000, bfs: 68.4, dfs: 83.6 }
+      ];
+
+      function renderComparisonChart(mode) {
+        const svg = document.getElementById('cmpChartSvg');
+        if (!svg) return;
+        while (svg.firstChild) svg.removeChild(svg.firstChild);
+        const NS = 'http://www.w3.org/2000/svg';
+        const W = 440, H = 218, padL = 52, padR = 26, padT = 20, padB = 30;
+        const pw = W - padL - padR, ph = H - padT - padB;
+        const maxVal = mode === 'time' ? 100 : 40000;
+
+        const xOf = (v) => padL + ((v - 250) / 4750) * pw;
+        const yOf = (val) => padT + ph - (val / maxVal) * ph;
+
+        for (let i = 0; i <= 4; i++) {
+          const y = padT + (i / 4) * ph;
+          const gl = document.createElementNS(NS, 'line');
+          gl.setAttribute('x1', padL); gl.setAttribute('y1', y);
+          gl.setAttribute('x2', W - padR); gl.setAttribute('y2', y);
+          gl.setAttribute('stroke', i === 4 ? '#374151' : '#e5e7eb');
+          svg.appendChild(gl);
+
+          const val = Math.round(maxVal * (1 - i / 4));
+          const tx = document.createElementNS(NS, 'text');
+          tx.setAttribute('x', padL - 6); tx.setAttribute('y', y + 3);
+          tx.setAttribute('text-anchor', 'end');
+          tx.setAttribute('font-family', 'JetBrains Mono, monospace');
+          tx.setAttribute('font-size', '8.5'); tx.setAttribute('fill', '#6b7280');
+          tx.textContent = mode === 'time' ? `${val} µs` : (val >= 1000 ? `${val / 1000}k` : String(val));
+          svg.appendChild(tx);
+        }
+
+        [250, 1000, 2000, 3000, 4000, 5000].forEach((tk) => {
+          const tx = document.createElementNS(NS, 'text');
+          tx.setAttribute('x', xOf(tk)); tx.setAttribute('y', H - 10);
+          tx.setAttribute('text-anchor', 'middle');
+          tx.setAttribute('font-family', 'JetBrains Mono, monospace');
+          tx.setAttribute('font-size', '8.5'); tx.setAttribute('fill', '#374151');
+          tx.textContent = String(tk);
+          svg.appendChild(tx);
+        });
+
+        if (mode === 'time') {
+          const ptsBfs = BENCH_DATA.map((d) => `${xOf(d.v).toFixed(1)},${yOf(d.bfs).toFixed(1)}`).join(' ');
+          const ptsDfs = BENCH_DATA.map((d) => `${xOf(d.v).toFixed(1)},${yOf(d.dfs).toFixed(1)}`).join(' ');
+
+          const plB = document.createElementNS(NS, 'polyline');
+          plB.setAttribute('fill', 'none'); plB.setAttribute('stroke', '#2563eb'); plB.setAttribute('stroke-width', '2.6');
+          plB.setAttribute('points', ptsBfs);
+          svg.appendChild(plB);
+
+          const plD = document.createElementNS(NS, 'polyline');
+          plD.setAttribute('fill', 'none'); plD.setAttribute('stroke', '#8b1e24'); plD.setAttribute('stroke-width', '2.6');
+          plD.setAttribute('points', ptsDfs);
+          svg.appendChild(plD);
+
+          BENCH_DATA.forEach((d, idx) => {
+            const cx = xOf(d.v);
+            const cyB = yOf(d.bfs);
+            const cyD = yOf(d.dfs);
+
+            const cb = document.createElementNS(NS, 'circle');
+            cb.setAttribute('cx', cx); cb.setAttribute('cy', cyB); cb.setAttribute('r', '3.8');
+            cb.setAttribute('fill', '#2563eb'); cb.setAttribute('stroke', '#ffffff'); cb.setAttribute('stroke-width', '1.2');
+            svg.appendChild(cb);
+
+            const rd = document.createElementNS(NS, 'rect');
+            rd.setAttribute('x', cx - 3.3); rd.setAttribute('y', cyD - 3.3);
+            rd.setAttribute('width', '6.6'); rd.setAttribute('height', '6.6');
+            rd.setAttribute('fill', '#8b1e24'); rd.setAttribute('stroke', '#ffffff'); rd.setAttribute('stroke-width', '1.1');
+            svg.appendChild(rd);
+
+            if (idx === 5 || idx === 7) {
+              const lB = document.createElementNS(NS, 'text');
+              lB.setAttribute('x', idx === 7 ? cx - 6 : cx - 4);
+              lB.setAttribute('y', idx === 7 ? cyB + 14 : cyB - 8);
+              lB.setAttribute('text-anchor', idx === 7 ? 'end' : 'middle');
+              lB.setAttribute('font-family', 'JetBrains Mono, monospace');
+              lB.setAttribute('font-size', '8.2'); lB.setAttribute('font-weight', '800');
+              lB.setAttribute('fill', '#2563eb');
+              lB.textContent = `BFS ${d.bfs}µs`;
+              svg.appendChild(lB);
+
+              const lD = document.createElementNS(NS, 'text');
+              lD.setAttribute('x', idx === 7 ? cx - 6 : cx + 8);
+              lD.setAttribute('y', idx === 7 ? cyD - 8 : cyD + 14);
+              lD.setAttribute('text-anchor', idx === 7 ? 'end' : 'middle');
+              lD.setAttribute('font-family', 'JetBrains Mono, monospace');
+              lD.setAttribute('font-size', '8.2'); lD.setAttribute('font-weight', '800');
+              lD.setAttribute('fill', '#8b1e24');
+              lD.textContent = `DFS ${d.dfs}µs`;
+              svg.appendChild(lD);
+            }
+          });
+        } else {
+          const ptsOps = BENCH_DATA.map((d) => `${xOf(d.v).toFixed(1)},${yOf(d.ops).toFixed(1)}`).join(' ');
+          const plO = document.createElementNS(NS, 'polyline');
+          plO.setAttribute('fill', 'none'); plO.setAttribute('stroke', '#059669'); plO.setAttribute('stroke-width', '3');
+          plO.setAttribute('points', ptsOps);
+          svg.appendChild(plO);
+
+          BENCH_DATA.forEach((d, idx) => {
+            const cx = xOf(d.v), cy = yOf(d.ops);
+            const c = document.createElementNS(NS, 'circle');
+            c.setAttribute('cx', cx); c.setAttribute('cy', cy); c.setAttribute('r', '4');
+            c.setAttribute('fill', '#059669'); c.setAttribute('stroke', '#ffffff'); c.setAttribute('stroke-width', '1.3');
+            svg.appendChild(c);
+
+            if (idx === 0 || idx === 3 || idx === 5 || idx === 7) {
+              const lb = document.createElementNS(NS, 'text');
+              lb.setAttribute('x', idx === 7 ? cx - 6 : cx);
+              lb.setAttribute('y', cy - 8);
+              lb.setAttribute('text-anchor', idx === 7 ? 'end' : 'middle');
+              lb.setAttribute('font-family', 'JetBrains Mono, monospace');
+              lb.setAttribute('font-size', '8.5'); lb.setAttribute('font-weight', '800');
+              lb.setAttribute('fill', '#059669');
+              lb.textContent = d.ops.toLocaleString('en-US');
+              svg.appendChild(lb);
+            }
+          });
+        }
+      }
+
+      const cmpBtnTime = document.getElementById('cmpBtnTime');
+      const cmpBtnOps = document.getElementById('cmpBtnOps');
+      cmpBtnTime.addEventListener('click', () => {
+        cmpBtnTime.classList.add('active'); cmpBtnOps.classList.remove('active');
+        renderComparisonChart('time');
+      });
+      cmpBtnOps.addEventListener('click', () => {
+        cmpBtnOps.classList.add('active'); cmpBtnTime.classList.remove('active');
+        renderComparisonChart('ops');
+      });
+      renderComparisonChart('time');
+
+      // =======================================================================
+      // 5. MINI-APP INTERACTIVA: RED DE TRANSPORTE DE LIMA (LÁMINA 16)
+      // =======================================================================
+      const LIMA_STATIONS = [
+        // Metropolitano troncal (y = 148)
+        { id: 1,  name: 'Naranjal',          short: 'Naranjal',     line: 'metro', x: 48,  y: 148, lblDx: 0,   lblDy: 24 },
+        { id: 2,  name: 'UNI',               short: 'UNI',          line: 'metro', x: 120, y: 148, lblDx: 0,   lblDy: 24 },
+        { id: 3,  name: 'Caquetá',           short: 'Caquetá',      line: 'metro', x: 196, y: 148, lblDx: -8,  lblDy: -21 },
+        { id: 4,  name: 'Estación Central',  short: 'Est. Central', line: 'metro', x: 294, y: 148, lblDx: 0,   lblDy: 24 },
+        { id: 5,  name: 'Javier Prado',      short: 'Javier Prado', line: 'metro', x: 400, y: 148, lblDx: 22,  lblDy: 24 },
+        { id: 6,  name: 'Matellini',         short: 'Matellini',    line: 'metro', x: 506, y: 148, lblDx: 0,   lblDy: 24 },
+        // Línea 1 (y = 62)
+        { id: 7,  name: 'Bayóvar',           short: 'Bayóvar',      line: 'l1',    x: 184, y: 62,  lblDx: 0,   lblDy: -20 },
+        { id: 8,  name: 'Grau',              short: 'Grau',         line: 'l1',    x: 294, y: 62,  lblDx: 0,   lblDy: -20 },
+        { id: 9,  name: 'La Cultura',        short: 'La Cultura',   line: 'l1',    x: 400, y: 62,  lblDx: 0,   lblDy: -20 },
+        { id: 10, name: 'Villa El Salvador', short: 'V.E.S.',       line: 'l1',    x: 504, y: 62,  lblDx: 0,   lblDy: -20 },
+        // Corredores Azul y Rojo (abajo, sin cruces)
+        { id: 11, name: 'Arequipa',          short: 'Arequipa',     line: 'corr',  x: 294, y: 214, lblDx: 0,   lblDy: 22 },
+        { id: 12, name: 'La Marina',         short: 'La Marina',    line: 'corr',  x: 294, y: 266, lblDx: 0,   lblDy: 22 }
+      ];
+
+      const LIMA_EDGES = [
+        // Metropolitano troncal
+        { u: 1,  v: 2,  type: 'metro' },
+        { u: 2,  v: 3,  type: 'metro' },
+        { u: 3,  v: 4,  type: 'metro' },
+        { u: 4,  v: 5,  type: 'metro' },
+        { u: 5,  v: 6,  type: 'metro' },
+        // Línea 1
+        { u: 7,  v: 8,  type: 'l1' },
+        { u: 8,  v: 9,  type: 'l1' },
+        { u: 9,  v: 10, type: 'l1' },
+        // Conexiones intermodales y Corredores Azul / Rojo
+        { u: 4,  v: 8,  type: 'corr' },
+        { u: 5,  v: 9,  type: 'corr' },
+        { u: 3,  v: 11, type: 'corr' },
+        { u: 11, v: 5,  type: 'corr' },
+        { u: 3,  v: 12, type: 'corr' },
+        { u: 12, v: 5,  type: 'corr' }
+      ];
+
+      const LIMA_BY_ID = {};
+      LIMA_STATIONS.forEach((st) => { LIMA_BY_ID[st.id] = st; });
+      const LIMA_ADJ = buildAdj(12, LIMA_EDGES.map((e) => [e.u, e.v]));
+
+      const ISLAND_PALETTE = [
+        { fill: '#dbeafe', stroke: '#2563eb', text: '#1e3a8a', badge: '#2563eb' },
+        { fill: '#ede9fe', stroke: '#6d28d9', text: '#4c1d95', badge: '#6d28d9' },
+        { fill: '#fef3c7', stroke: '#d97706', text: '#92400e', badge: '#d97706' },
+        { fill: '#d1fae5', stroke: '#059669', text: '#065f46', badge: '#059669' },
+        { fill: '#fce7f3', stroke: '#be185d', text: '#831843', badge: '#be185d' }
+      ];
+
+      let limaMode = 'bfs';
+      const limaClosed = new Set();
+
+      const limaOriginSel = document.getElementById('limaOriginSel');
+      const limaDestSel = document.getElementById('limaDestSel');
+      LIMA_STATIONS.forEach((st) => {
+        const o1 = document.createElement('option');
+        o1.value = String(st.id);
+        o1.textContent = `${st.id}: ${st.short}`;
+        limaOriginSel.appendChild(o1);
+
+        const o2 = document.createElement('option');
+        o2.value = String(st.id);
+        o2.textContent = `${st.id}: ${st.short}`;
+        limaDestSel.appendChild(o2);
+      });
+      limaOriginSel.value = '2'; // UNI
+      limaDestSel.value = '9';   // La Cultura
+
+      function runLimaBfs(origin, dest) {
+        const disc = new Array(13).fill(false);
+        const parent = new Array(13).fill(-1);
+        const dist = new Array(13).fill(-1);
+
+        if (limaClosed.has(origin) || limaClosed.has(dest)) {
+          return { reachable: false, path: [], edgeKeys: new Set(), reason: 'closed_endpoint' };
+        }
+
+        const q = [origin];
+        disc[origin] = true;
+        dist[origin] = 0;
+
+        while (q.length > 0) {
+          const v = q.shift();
+          if (v === dest) break;
+          for (const y of LIMA_ADJ[v]) {
+            if (!limaClosed.has(y) && !disc[y]) {
+              disc[y] = true;
+              parent[y] = v;
+              dist[y] = dist[v] + 1;
+              q.push(y);
+            }
+          }
+        }
+
+        if (!disc[dest]) {
+          return { reachable: false, path: [], edgeKeys: new Set(), reason: 'disconnected' };
+        }
+
+        const info = computePathSet(dest, disc, parent);
+        return { reachable: true, path: info.seq, edgeKeys: info.edgeKeys, hops: dist[dest] };
+      }
+
+      function runLimaDfs() {
+        const disc = new Array(13).fill(false);
+        const proc = new Array(13).fill(false);
+        const parent = new Array(13).fill(-1);
+        const islandOf = new Array(13).fill(-1);
+        const islands = [];
+        const rings = [];
+        const ringEdgeKeys = new Set();
+
+        function traceCycle(y, x) {
+          const seq = [];
+          let cur = x;
+          let guard = 0;
+          while (cur !== -1 && guard < 30) {
+            guard++;
+            seq.unshift(cur);
+            if (cur === y) break;
+            cur = parent[cur];
+          }
+          return seq;
+        }
+
+        function walk(v, islandIdx) {
+          disc[v] = true;
+          islandOf[v] = islandIdx;
+          islands[islandIdx].push(v);
+
+          for (const y of LIMA_ADJ[v]) {
+            if (limaClosed.has(y)) continue; // valid_edge(y)
+            if (!disc[y]) {
+              parent[y] = v;
+              walk(y, islandIdx);
+            } else if (!proc[y] && parent[v] !== y) {
+              const key = `${Math.min(v, y)}-${Math.max(v, y)}`;
+              ringEdgeKeys.add(key);
+              rings.push({ u: v, v: y, seq: traceCycle(y, v) });
+            }
+          }
+          proc[v] = true;
+        }
+
+        for (let i = 1; i <= 12; i++) {
+          if (!limaClosed.has(i) && !disc[i]) {
+            const idx = islands.length;
+            islands.push([]);
+            walk(i, idx);
+          }
+        }
+        return { islands, islandOf, rings, ringEdgeKeys };
+      }
+
+      function renderLimaApp() {
+        const origin = parseInt(limaOriginSel.value, 10);
+        const dest = parseInt(limaDestSel.value, 10);
+        const bfsRes = runLimaBfs(origin, dest);
+        const dfsRes = runLimaDfs();
+
+        const svg = document.getElementById('limaSvg');
+        while (svg.firstChild) svg.removeChild(svg.firstChild);
+        const NS = 'http://www.w3.org/2000/svg';
+
+        // Referencias de orientación
+        const lblN = document.createElementNS(NS, 'text');
+        lblN.setAttribute('x', 14); lblN.setAttribute('y', 20);
+        lblN.setAttribute('font-family', 'JetBrains Mono, monospace');
+        lblN.setAttribute('font-size', '8.8'); lblN.setAttribute('font-weight', '800');
+        lblN.setAttribute('fill', '#9ca3af'); lblN.textContent = '◀ NORTE / SJL (LÍNEA 1)';
+        svg.appendChild(lblN);
+
+        const lblS = document.createElementNS(NS, 'text');
+        lblS.setAttribute('x', 546); lblS.setAttribute('y', 20);
+        lblS.setAttribute('text-anchor', 'end');
+        lblS.setAttribute('font-family', 'JetBrains Mono, monospace');
+        lblS.setAttribute('font-size', '8.8'); lblS.setAttribute('font-weight', '800');
+        lblS.setAttribute('fill', '#9ca3af'); lblS.textContent = 'SUR (CHORRILLOS / V.E.S.) ▶';
+        svg.appendChild(lblS);
+
+        // Dibujar enlaces
+        LIMA_EDGES.forEach((e) => {
+          const p1 = LIMA_BY_ID[e.u], p2 = LIMA_BY_ID[e.v];
+          const key = `${Math.min(e.u, e.v)}-${Math.max(e.u, e.v)}`;
+          const isCut = limaClosed.has(e.u) || limaClosed.has(e.v);
+          const inBfsPath = (limaMode === 'bfs' && bfsRes.reachable && bfsRes.edgeKeys.has(key));
+          const isDfsRing = (limaMode === 'dfs' && dfsRes.ringEdgeKeys.has(key));
+
+          const ln = document.createElementNS(NS, 'line');
+          ln.setAttribute('x1', p1.x); ln.setAttribute('y1', p1.y);
+          ln.setAttribute('x2', p2.x); ln.setAttribute('y2', p2.y);
+
+          let stroke = '#9ca3af', sw = '2.5', dash = '';
+          if (e.type === 'metro') stroke = '#93c5fd';
+          else if (e.type === 'l1') stroke = '#6ee7b7';
+          else { stroke = '#fbbf24'; dash = '4,3'; }
+
+          if (isCut) {
+            stroke = '#e5e7eb'; sw = '1.6'; dash = '3,4';
+          } else if (inBfsPath) {
+            stroke = '#059669'; sw = '5'; dash = '';
+          } else if (isDfsRing) {
+            stroke = '#8b1e24'; sw = '3.4'; dash = '6,4';
+          } else if (limaMode === 'dfs') {
+            const isl = dfsRes.islandOf[e.u];
+            if (isl >= 0) {
+              stroke = ISLAND_PALETTE[isl % ISLAND_PALETTE.length].stroke;
+              sw = '2.6';
+              dash = e.type === 'corr' ? '4,3' : '';
+            }
+          }
+
+          ln.setAttribute('stroke', stroke);
+          ln.setAttribute('stroke-width', sw);
+          if (dash) ln.setAttribute('stroke-dasharray', dash);
+          svg.appendChild(ln);
+        });
+
+        // Dibujar estaciones
+        const bfsNodeSet = new Set(bfsRes.path);
+        LIMA_STATIONS.forEach((st) => {
+          const closed = limaClosed.has(st.id);
+          const isOrigin = (limaMode === 'bfs' && st.id === origin);
+          const isDest = (limaMode === 'bfs' && st.id === dest);
+          const onPath = (limaMode === 'bfs' && bfsRes.reachable && bfsNodeSet.has(st.id));
+
+          let fill = '#ffffff';
+          let stroke = st.line === 'metro' ? '#2563eb' : (st.line === 'l1' ? '#059669' : '#d97706');
+          let txtCol = '#111827';
+          let r = 13;
+
+          if (closed) {
+            fill = '#fee2e2'; stroke = '#8b1e24'; txtCol = '#8b1e24';
+          } else if (limaMode === 'bfs') {
+            if (isOrigin || isDest) {
+              fill = '#059669'; stroke = '#064e3b'; txtCol = '#ffffff'; r = 15;
+            } else if (onPath) {
+              fill = '#a7f3d0'; stroke = '#047857'; txtCol = '#064e3b'; r = 14;
+            }
+          } else {
+            const isl = dfsRes.islandOf[st.id];
+            if (isl >= 0) {
+              const pal = ISLAND_PALETTE[isl % ISLAND_PALETTE.length];
+              fill = pal.fill; stroke = pal.stroke; txtCol = pal.text;
+            }
+          }
+
+          const g = document.createElementNS(NS, 'g');
+          g.style.cursor = 'pointer';
+          g.addEventListener('click', () => {
+            if (limaClosed.has(st.id)) limaClosed.delete(st.id);
+            else limaClosed.add(st.id);
+            renderLimaApp();
+          });
+
+          const c = document.createElementNS(NS, 'circle');
+          c.setAttribute('cx', st.x); c.setAttribute('cy', st.y); c.setAttribute('r', r);
+          c.setAttribute('fill', fill); c.setAttribute('stroke', stroke);
+          c.setAttribute('stroke-width', (isOrigin || isDest || closed) ? '2.8' : '2.2');
+          if (closed) c.setAttribute('stroke-dasharray', '3,2');
+          g.appendChild(c);
+
+          const num = document.createElementNS(NS, 'text');
+          num.setAttribute('x', st.x); num.setAttribute('y', st.y + 4);
+          num.setAttribute('text-anchor', 'middle');
+          num.setAttribute('font-family', 'JetBrains Mono, monospace');
+          num.setAttribute('font-size', '10'); num.setAttribute('font-weight', '800');
+          num.setAttribute('fill', txtCol);
+          num.textContent = closed ? '✕' : String(st.id);
+          g.appendChild(num);
+
+          const lbl = document.createElementNS(NS, 'text');
+          lbl.setAttribute('x', st.x + st.lblDx); lbl.setAttribute('y', st.y + st.lblDy);
+          lbl.setAttribute('text-anchor', 'middle');
+          lbl.setAttribute('font-family', 'Inter, system-ui, sans-serif');
+          lbl.setAttribute('font-size', '9.3'); lbl.setAttribute('font-weight', (isOrigin || isDest || closed) ? '800' : '700');
+          lbl.setAttribute('fill', closed ? '#8b1e24' : '#1f2937');
+          lbl.setAttribute('style', 'paint-order:stroke;stroke:#ffffff;stroke-width:3.5px;stroke-linejoin:round;');
+          lbl.textContent = st.short;
+          g.appendChild(lbl);
+
+          svg.appendChild(g);
+        });
+
+        // KPIs en vivo
+        const primaryNum = document.getElementById('limaKpiPrimary');
+        const primaryLbl = document.getElementById('limaKpiPrimaryLbl');
+        if (limaMode === 'bfs') {
+          primaryNum.textContent = bfsRes.reachable ? String(bfsRes.hops) : '∞';
+          primaryLbl.textContent = 'Paradas BFS';
+        } else {
+          primaryNum.textContent = String(dfsRes.islands.length);
+          primaryLbl.textContent = 'Islas DFS';
+        }
+        document.getElementById('limaKpiClosed').textContent = String(limaClosed.size);
+        document.getElementById('limaKpiIslands').textContent = String(dfsRes.islands.length);
+        document.getElementById('limaKpiRings').textContent = String(dfsRes.rings.length);
+
+        // Panel de resultados detallado
+        const resBox = document.getElementById('limaResultBox');
+        resBox.style.background = '';
+        if (limaMode === 'bfs') {
+          if (bfsRes.reachable) {
+            resBox.className = 't-box t-box-left-green';
+            const names = bfsRes.path.map((id) => LIMA_BY_ID[id].short);
+            resBox.innerHTML = `
+              <div class="t-label" style="color:var(--green);">RESULTADO BFS · RUTA ÓPTIMA (${bfsRes.hops} TRAMOS)</div>
+              <div style="font-size:0.78rem;font-weight:800;color:var(--ink);line-height:1.45;">
+                ${names.join(' → ')}
+              </div>
+              <p class="t-text" style="font-size:0.71rem;">
+                Calculada con <code>find_path(${origin}, ${dest}, parent)</code> respetando <code>valid_edge(y) = !bloqueado[y]</code> (${limaClosed.size} estación(es) cerrada(s)).
+              </p>
+            `;
+          } else {
+            resBox.className = 't-box t-box-left-crimson';
+            resBox.style.background = 'var(--crimson-soft)';
+            const msg = bfsRes.reason === 'closed_endpoint'
+              ? `El origen (<strong>${LIMA_BY_ID[origin].short}</strong>) o el destino (<strong>${LIMA_BY_ID[dest].short}</strong>) se encuentra <strong>cerrado</strong> (<code>valid_edge = false</code>).`
+              : `<strong>Sin ruta: origen y destino en islas distintas.</strong> No existe camino activo entre <strong>${LIMA_BY_ID[origin].short}</strong> y <strong>${LIMA_BY_ID[dest].short}</strong>.`;
+            resBox.innerHTML = `
+              <div class="t-label">ALERTA BFS · RUTA INTERRUMPIDA (∞)</div>
+              <p class="t-text" style="font-size:0.75rem;color:var(--crimson);">${msg}</p>
+              <p class="t-text" style="font-size:0.7rem;">Cambia a <strong>Modo DFS · Islas y Anillos</strong> para ver exactamente cómo se fracturó la red.</p>
+            `;
+          }
+        } else {
+          resBox.className = 't-box t-box-left-purple';
+          let islHtml = dfsRes.islands.map((arr, idx) => {
+            const pal = ISLAND_PALETTE[idx % ISLAND_PALETTE.length];
+            const stList = arr.map((id) => LIMA_BY_ID[id].short).join(', ');
+            return `<div style="font-size:0.69rem;line-height:1.34;"><strong style="color:${pal.badge};">● Isla #${idx + 1} (${arr.length}):</strong> ${stList}</div>`;
+          }).join('');
+          if (dfsRes.islands.length === 0) {
+            islHtml = '<div style="font-size:0.72rem;color:var(--crimson);">Todas las estaciones están cerradas.</div>';
+          }
+          const ringHtml = dfsRes.rings.length > 0
+            ? dfsRes.rings.map((r, i) => `<div style="font-size:0.67rem;color:var(--crimson);">• Anillo ${i + 1}: ${r.seq.map((id) => LIMA_BY_ID[id].short).join(' → ')} → ${LIMA_BY_ID[r.v].short}</div>`).join('')
+            : '<div style="font-size:0.67rem;color:var(--ink-muted);">Sin anillos alternos (red sin redundancia ante nuevos cortes).</div>';
+
+          resBox.innerHTML = `
+            <div class="t-label" style="color:var(--purple);">AUDITORÍA DFS · ${dfsRes.islands.length} ISLA(S) Y ${dfsRes.rings.length} ANILLO(S)</div>
+            <div style="display:flex;flex-direction:column;gap:3px;">${islHtml}</div>
+            <div style="border-top:1px solid var(--border);padding-top:4px;margin-top:2px;display:flex;flex-direction:column;gap:2px;">
+              <div class="t-label-muted">DESVÍOS CIRCULARES (ARCOS HACIA ATRÁS):</div>
+              ${ringHtml}
+            </div>
+          `;
+        }
+      }
+
+      const limaBtnBfs = document.getElementById('limaBtnBfs');
+      const limaBtnDfs = document.getElementById('limaBtnDfs');
+      limaBtnBfs.addEventListener('click', () => {
+        limaMode = 'bfs';
+        limaBtnBfs.classList.add('active'); limaBtnDfs.classList.remove('active');
+        renderLimaApp();
+      });
+      limaBtnDfs.addEventListener('click', () => {
+        limaMode = 'dfs';
+        limaBtnDfs.classList.add('active'); limaBtnBfs.classList.remove('active');
+        renderLimaApp();
+      });
+      limaOriginSel.addEventListener('change', renderLimaApp);
+      limaDestSel.addEventListener('change', renderLimaApp);
+
+      document.getElementById('limaScenNormal').addEventListener('click', () => {
+        limaClosed.clear();
+        limaOriginSel.value = '2';
+        limaDestSel.value = '9';
+        renderLimaApp();
+      });
+      document.getElementById('limaScenCentral').addEventListener('click', () => {
+        limaClosed.clear();
+        limaClosed.add(4); // Estación Central
+        limaOriginSel.value = '2';
+        limaDestSel.value = '9';
+        renderLimaApp();
+      });
+      document.getElementById('limaScenDoble').addEventListener('click', () => {
+        limaClosed.clear();
+        limaClosed.add(4); // Estación Central
+        limaClosed.add(5); // Javier Prado
+        limaOriginSel.value = '2';
+        limaDestSel.value = '9';
+        renderLimaApp();
+      });
+
+      renderLimaApp();
+      showSlide(0);
+    })();
+  </script>
+</body>
+</html>
