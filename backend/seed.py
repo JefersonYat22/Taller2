@@ -9,6 +9,7 @@ from sqlalchemy import text as sql_text
 from sqlalchemy.orm import Session
 from database import engine, SessionLocal, Base
 from modules.users.models import Usuario
+from modules.users.auth import hash_password
 from modules.interests.models import Interes, UsuarioInteres
 from modules.availability.models import Disponibilidad
 from modules.locations.models import Ubicacion
@@ -126,6 +127,7 @@ def seed():
                 foto=data["foto"],
                 descripcion=data["descripcion"],
                 verificado=True,
+                password_hash=hash_password("ConectaUNI2026!"),
             )
             db.add(user)
             db.flush()
